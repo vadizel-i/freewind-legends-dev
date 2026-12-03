@@ -12,6 +12,7 @@ import { Hints } from '../ui/Hint.js';
 import * as anim from '../battle/anim.js';
 import { scriptFor } from '../script.js';
 import { STATE, save, loadout, owns, spendGold, takeJoins, hasNewGear } from '../state.js';
+import { viewW, viewH } from '../view.js';
 
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
 const UI = 9000;          // слои интерфейса выше героев (глубина героя = его y)
@@ -24,8 +25,8 @@ export class CampScene extends Phaser.Scene {
     ensureTextures(this);
     playMusic(this, 'camp');
     const C = CONFIG.camp, col = CONFIG.colors;
-    this.W = this.scale.width;
-    this.H = this.scale.height;
+    this.W = viewW();
+    this.H = viewH();
     const { safeTop, safeBottom } = computeLayout(this);
     this.safeTop = safeTop;
     this.loadout = loadout();
@@ -64,7 +65,7 @@ export class CampScene extends Phaser.Scene {
 
   onResize() {
     if (this.gearOpen || this.joining.length || this.scene.isActive('Expedition')) return;
-    if (this.scale.height === this.H && this.scale.width === this.W) return;
+    if (viewH() === this.H && viewW() === this.W) return;
     this.scene.restart();
   }
 

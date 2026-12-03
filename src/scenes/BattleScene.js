@@ -16,6 +16,7 @@ import { STATE, loadout, levelMul, unlockUlt } from '../state.js';
 import { Hints } from '../ui/Hint.js';
 import { scriptFor, routeFor } from '../script.js';
 import { computeLuck } from './ResultScene.js';
+import { BattleView } from '../view.js';
 
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
 
@@ -32,6 +33,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   create() {
+    this.view = new BattleView(this);   // k боя (защита FPS, src/view.js) — до раскладки
     // Поход из сценария (config.script[N]): волны, маршрут по типу похода (config.routes), музыка маршрута
     this.script = scriptFor(STATE.run);
     this.route = routeFor(this.runType);
@@ -394,6 +396,7 @@ export class BattleScene extends Phaser.Scene {
     this.stage.update(delta);
     this.placeUnits();
     if (this.state === 'fight') {
+      this.view.tick();
       this.updateEnemies(time, delta);
       this.updateHeroes(time, delta);
       this.updateGear(delta);
@@ -746,8 +749,8 @@ export class BattleScene extends Phaser.Scene {
   // ---------- Искры ----------
   onPointerDown(p) {
     if (this.state === 'end') return;   // итоги и сундук — ResultScene поверх боя
-    if (p.y >= this.layout.scene.bottom) return; // панель карточек обрабатывает сама
-    this.sparks.tryHit(p.x, p.y, this.time.now);
+    if (p.worldY >= this.layout.scene.bottom) return; // панель карточек обрабатывает сама
+    this.sparks.tryHit(p.worldX, p.worldY, this.time.now);
   }
 
   comboMult() {

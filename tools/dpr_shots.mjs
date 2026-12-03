@@ -5,11 +5,11 @@ import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const [url, out, W, H, DPR] = process.argv.slice(2);
+const [url, out, W, H, DPR, GPU] = process.argv.slice(2);   // GPU = 'soft' — программный рендер (SwiftShader), прокси слабого телефона
 const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const port = 9300 + Math.floor(Math.random() * 500);
 const prof = mkdtempSync(join(tmpdir(), 'fwl-'));
-const proc = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--no-first-run', '--autoplay-policy=no-user-gesture-required', '--enable-gpu', 'about:blank']);
+const proc = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--no-first-run', '--autoplay-policy=no-user-gesture-required', ...(GPU === 'soft' ? ['--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--enable-gpu']), 'about:blank']);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let list;
 for (let i = 0; i < 50; i++) { try { list = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); break; } catch { await sleep(200); } }
@@ -28,7 +28,7 @@ const shot = async (name) => {
 await send('Emulation.setDeviceMetricsOverride', { width: +W, height: +H, deviceScaleFactor: +DPR, mobile: true });
 await send('Page.enable');
 await send('Page.navigate', { url });
-for (let i = 0; i < 100; i++) { if (await ev('!!(window.GAME && GAME.scene.getScenes(true).some(s => s.scene.key !== "Boot"))')) break; await sleep(200); }
+for (let i = 0; i < 200; i++) { if (await ev('!!(window.GAME && GAME.scene.getScenes(true).some(s => s.scene.key !== "Boot"))')) break; await sleep(200); }
 await sleep(1500);
 console.log('info', JSON.stringify(await ev('({dpr: devicePixelRatio, canvas: [GAME.canvas.width, GAME.canvas.height], k: window.VIEW?.k})')));
 const stopAll = 'GAME.scene.getScenes(true).forEach(s => GAME.scene.stop(s.scene.key));';

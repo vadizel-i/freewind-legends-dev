@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.js';
+import { VIEW } from '../view.js';
 
 // Высота игры под текущий экран: ширина фиксирована, аспект зажат в [minAspect, maxAspect].
 export function gameHeightFor(cssW, cssH) {
@@ -23,8 +24,8 @@ function cssSafeInsets() {
 // Полосы экрана в игровых координатах.
 export function computeLayout(scene) {
   const W = CONFIG.view.width;
-  const H = scene.scale.gameSize.height;
-  const k = scene.scale.displayScale.y || 1; // игровых px на 1 CSS px
+  const H = VIEW.H || scene.scale.gameSize.height;
+  const k = (scene.scale.displayScale.y || 1) / VIEW.k; // логических px на 1 CSS px (канвас в k раз крупнее, src/view.js)
   const ins = cssSafeInsets();
   const safeTop = ins.top * k, safeBottom = ins.bottom * k;
   const avail = H - safeTop - safeBottom;

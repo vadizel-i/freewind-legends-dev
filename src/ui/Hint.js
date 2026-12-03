@@ -111,7 +111,7 @@ export class Hint {
   }
 
   place(pos, delta) {
-    const H = CONFIG.hints, P = H.plaque, W = this.scene.scale.width;
+    const H = CONFIG.hints, P = H.plaque, W = CONFIG.view.width;
     this.t += delta;
     const { x, y, r } = pos;
     // Кольца: три волны со сдвигом по фазе, радиус растёт от края цели, прозрачность падает

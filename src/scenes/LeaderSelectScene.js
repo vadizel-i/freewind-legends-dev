@@ -6,6 +6,7 @@ import { ensurePlaque, css } from '../battle/textures.js';
 import { makeButton, popIn } from '../ui/Button.js';
 import { setLook, STATE } from '../state.js';
 import { scriptFor } from '../script.js';
+import { viewW, viewH } from '../view.js';
 
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
 
@@ -17,7 +18,7 @@ export class LeaderSelectScene extends Phaser.Scene {
 
   create() {
     const C = CONFIG.leaderSelect, col = CONFIG.colors;
-    const W = this.scale.width, H = this.scale.height;
+    const W = viewW(), H = viewH();
     playMusic(this, 'camp');
     // Фон лагеря с затемнением
     const s = Math.max(W / 1024, H / 1536);

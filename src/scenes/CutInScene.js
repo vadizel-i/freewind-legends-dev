@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.js';
+import { viewW, viewH } from '../view.js';
 
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
 const css = (c, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
@@ -11,7 +12,7 @@ export class CutInScene extends Phaser.Scene {
 
   create({ y, portrait, mantle = false, onDone }) {
     const C = CONFIG.anim.starfall.cutin, col = CONFIG.colors, fam = col.fam;
-    const W = this.scale.width, H = this.scale.height;
+    const W = viewW(), H = viewH();
     const key = mantle ? 'fx_cutin_mantle' : 'fx_cutin';
     this.bandTexture(key, mantle);
     const ang = C.angleDeg * Math.PI / 180;

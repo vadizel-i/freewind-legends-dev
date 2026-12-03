@@ -18,7 +18,13 @@ const ARM_POSES = {
 
 export const CONFIG = {
   // Ширина логическая фиксированная, высота подстраивается под экран от 16:9 до 20:9.
-  view: { width: 720, minAspect: 16 / 9, maxAspect: 20 / 9 },
+  // kMax — потолок резкости на DPR>1 (src/view.js): канвас 720·k, k = clamp(ширина на экране × DPR / 720, 1, kMax).
+  // battle — защита FPS: в бою k ≤ kMax боя; FPS боя ниже minFps (60 − 15%) за windowMs → k боя × step (не ниже 1),
+  // запоминается на устройстве (localStorage fwl_kBattle). UI-сцены остаются резкими. Числа — [ПРЕДЛОЖЕНИЕ].
+  view: {
+    width: 720, minAspect: 16 / 9, maxAspect: 20 / 9, kMax: 2,
+    battle: { kMax: 2, minFps: 51, warmupMs: 2500, windowMs: 3000, step: 0.75 },
+  },
 
   // Раскладка по вертикали: доли высоты между safe-area отступами.
   layout: {

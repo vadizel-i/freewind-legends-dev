@@ -3,6 +3,7 @@ import { css } from '../battle/textures.js';
 import { preloadMusic } from '../audio/music.js';
 import { preloadSfx, initSfx } from '../audio/sfx.js';
 import { STATE } from '../state.js';
+import { viewH } from '../view.js';
 
 // Загрузка картинок и подготовка круглых портретов для карточек.
 export class BootScene extends Phaser.Scene {
@@ -10,7 +11,7 @@ export class BootScene extends Phaser.Scene {
 
   preload() {
     const width = CONFIG.view.width;
-    const height = this.scale.gameSize.height;
+    const height = viewH();
     const bar = this.add.graphics();
     this.load.on('progress', (p) => {
       bar.clear();
@@ -61,7 +62,7 @@ export class BootScene extends Phaser.Scene {
   // Загрузка прошла с ошибками (обрыв сети при перезагрузке страницы): игру с дырами в ассетах не запускаем —
   // в редком походе не хватало фона/музыки, и бой зависал. Показываем «тап — повторить» (перезагрузка страницы).
   showOffline() {
-    const { width } = CONFIG.view, h = this.scale.gameSize.height;
+    const { width } = CONFIG.view, h = viewH();
     console.warn('[boot] не загрузилось:', this.failed.join(', '));
     this.add.text(width / 2, h / 2 - 40, 'Connection lost.\nTap to retry', {
       fontFamily: '"Trebuchet MS", Verdana, sans-serif', fontSize: '40px', color: '#f3e6c4', align: 'center',

@@ -5,6 +5,7 @@ import { css } from '../battle/textures.js';
 import { computeLayout } from '../battle/layout.js';
 import { STATE, partyPower } from '../state.js';
 import { scriptFor } from '../script.js';
+import { viewW, viewH } from '../view.js';
 
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
 const D = 9600;
@@ -45,8 +46,8 @@ export class ExpeditionScene extends Phaser.Scene {
 
   create() {
     const X = CONFIG.expedition, col = CONFIG.colors, T = CONFIG.text;
-    this.W = this.scale.width;
-    this.H = this.scale.height;
+    this.W = viewW();
+    this.H = viewH();
     const S = scriptFor(STATE.run);   // карточки, замки и тизер — по сценарию (config.script)
     const types = S.cards ?? X.all;
     const power = partyPower();

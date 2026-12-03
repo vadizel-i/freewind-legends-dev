@@ -9,6 +9,7 @@ import { makeButton } from '../ui/Button.js';
 import { Hints } from '../ui/Hint.js';
 import { scriptFor } from '../script.js';
 import { STATE, loadout, owns, equip, markGearSeen } from '../state.js';
+import { viewW, viewH } from '../view.js';
 
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
 const SLOTS = ['weapon', 'necklace', 'costume'];   // порядок как в макете
@@ -84,8 +85,8 @@ export class GearScene extends Phaser.Scene {
     ensureTextures(this);
     ensureGearIcons(this);
     const G = CONFIG.gear, col = CONFIG.colors;
-    this.W = this.scale.width;
-    this.H = this.scale.height;
+    this.W = viewW();
+    this.H = viewH();
     const { safeTop, safeBottom } = computeLayout(this);
     this.safeTop = safeTop;
     this.open = scriptFor(STATE.run).camp?.slots ?? ['weapon'];   // какие слоты открыты по сценарию
@@ -120,7 +121,7 @@ export class GearScene extends Phaser.Scene {
   }
 
   onResize() {
-    if (this.scale.height === this.H && this.scale.width === this.W) return;
+    if (viewH() === this.H && viewW() === this.W) return;
     this.scene.restart();
   }
 

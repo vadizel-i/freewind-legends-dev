@@ -9,6 +9,7 @@ import { makeButton, popIn } from '../ui/Button.js';
 import { Hints } from '../ui/Hint.js';
 import { showCopyButton } from '../playtest.js';
 import { STATE, save, addGold, addItem, equip, owns, completeRun } from '../state.js';
+import { viewW, viewH } from '../view.js';
 
 // Итоги похода поверх боя (docs/TASK_meta.md п.3, числа — config.result).
 // Победа: Victory → золото счётчиком → шкала удачи из боя докручивается до итога → сундук по редкости
@@ -57,8 +58,8 @@ export class ResultScene extends Phaser.Scene {
 
   create() {
     ensureTextures(this);
-    this.W = this.scale.width;
-    this.H = this.scale.height;
+    this.W = viewW();
+    this.H = viewH();
     this.taps = 0;
     this.tapWaiter = null;
     showCopyButton(true);

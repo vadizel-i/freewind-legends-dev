@@ -2,6 +2,7 @@ import { CONFIG } from './config.js';
 import { DEBUG } from './analytics.js';
 import { initDebugTools } from './debugTools.js';
 import { gameHeightFor } from './battle/layout.js';
+import { viewSizeFor, resizeGame, installViewPatches, VIEW } from './view.js';
 import { BootScene } from './scenes/BootScene.js';
 import { BattleScene } from './scenes/BattleScene.js';
 import { LabScene } from './scenes/LabScene.js';
@@ -14,12 +15,16 @@ import { CutInScene } from './scenes/CutInScene.js';
 
 export const LAB = new URLSearchParams(location.search).has('lab');
 
+// Резкость на DPR>1 (src/view.js): канвас 720·k × H·k, камеры с zoom k, мир — прежние логические 720×H.
+installViewPatches();
+const size0 = viewSizeFor();
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   backgroundColor: '#3b3428',
-  width: CONFIG.view.width,
-  height: gameHeightFor(window.innerWidth, window.innerHeight),
+  width: size0.width,
+  height: size0.height,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { activePointers: 2 },
   render: { antialias: true, roundPixels: false },
@@ -32,11 +37,9 @@ let resizeTimer = 0;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
-    const h = gameHeightFor(window.innerWidth, window.innerHeight);
-    if (h !== game.scale.gameSize.height) game.scale.setGameSize(CONFIG.view.width, h);
-    else game.scale.refresh();
+    resizeGame(game, true);   // k тоже пересчитывается (поворот, другой экран)
   }, CONFIG.layout.resizeDebounceMs);
 });
 
-if (DEBUG || LAB) window.game = game;
+if (DEBUG || LAB) { window.game = game; window.VIEW = VIEW; }
 if (DEBUG) initDebugTools(game);

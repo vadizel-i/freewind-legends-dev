@@ -3,6 +3,7 @@ import * as fx from './fx.js';
 import { zoneBand } from './layout.js';
 import { rigZero, rigAdd, RIG_KEYS } from './rig.js';
 import * as sfx from '../audio/sfx.js';
+import { camZoom } from '../view.js';
 
 // Анимации персонажей. Каждое действие: подготовка → действие → доводка, без Linear.
 // Функции принимают юнита (его Container и слои позы) и параметры, возвращают Promise.
@@ -1130,7 +1131,7 @@ export function luckSparks(scene, from, to, onArrive) {
 // Падает сверху с вытягиванием, тяжело приземляется: сплющивание, пыль, мягкая тряска,
 // камера 1.0 → zoom → 1.0, затухающее оседание.
 export async function bossEntry(u) {
-  const c = A().bossEntry, a = u.act, s = u.scene, cam = s.cameras.main;
+  const c = A().bossEntry, a = u.act, s = u.scene, cam = camZoom(s.cameras.main);   // зум логический (src/view.js)
   u.actToken++;
   sfx.play('boss_entry');
   a.oy = -c.dropHeight; a.sy = 1 + c.stretch; a.sx = 1 - c.stretch * 0.6;
@@ -1138,7 +1139,7 @@ export async function bossEntry(u) {
   await tw(u, { targets: a, oy: 0, duration: c.fallMs, ease: 'Quad.In' });
   // Удар о землю
   dust(u, c.dust);
-  cam.shake(c.shakeMs, c.shakeIntensity);
+  s.cameras.main.shake(c.shakeMs, c.shakeIntensity);
   s.tweens.add({
     targets: cam, zoom: c.zoom, duration: c.zoomInMs, ease: 'Quad.Out',
     onComplete: () => s.tweens.add({ targets: cam, zoom: 1, duration: c.zoomOutMs, ease: 'Sine.InOut' }),
@@ -1801,11 +1802,11 @@ export async function starfall(u, { targets = [], onStar, mantle = false, gold =
   starImpact(s, bigTo, groundY, c, mantle);
   hit.forEach((h) => h());
   portal.close(P.closeMs);
-  const I = c.impact, cam = s.cameras.main;
+  const I = c.impact, cam = camZoom(s.cameras.main);   // зум логический (src/view.js)
   cam.zoom = I.zoom;
   await freezeScene(s, I.hitStopMs);
   s.tweens.add({ targets: cam, zoom: 1, duration: I.zoomMs, ease: 'Sine.Out' });
-  cam.shake(I.shakeMs, I.shake);
+  s.cameras.main.shake(I.shakeMs, I.shake);
   await Promise.all(falls);
   // 3. Мантия: розово-золотая волна по земле и перья с неё
   if (mantle) {
