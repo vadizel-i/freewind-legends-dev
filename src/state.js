@@ -26,6 +26,7 @@ function fresh() {
     equipped,
     run: 1,        // номер следующего похода (1-based)
     chests: 0,     // сколько сундуков открыто
+    pity: 0,       // сундуков подряд без rare+ (config.result.pity)
   };
 }
 

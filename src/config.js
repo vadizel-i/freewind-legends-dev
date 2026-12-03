@@ -538,6 +538,8 @@ export const CONFIG = {
     defeat: 'Defeat',
     retry: 'Tap to play again',
     tapChest: 'Tap!',
+    pityIn: 'Rare guaranteed in',   // + число сундуков
+    pityPlate: 'Guaranteed!',
     ultUnlocked: 'Starfall unlocked!',   // [ПРЕДЛОЖЕНИЕ] плашка сценки ульты
     ultCutin: 'Starfall!',               // [ПРЕДЛОЖЕНИЕ] надпись в кат-ине ульты (anim.starfall.cutin)
     equip: 'Equip',
@@ -706,6 +708,10 @@ export const CONFIG = {
       barW: 520, barH: 30, meterMs: 500, fillMs: 1100,
     },
     dupGold: 20,
+    // Гарантия (пити-таймер, вернули из бэклога 04.12): после n сундуков подряд без rare+ следующий — минимум minRarity.
+    // [ПРЕДЛОЖЕНИЕ] n = 4. Считаются только сундуки без сценария (походы 5+): сценарные 1–4 счётчик не двигают
+    // (rare+ из них его сбрасывает), так что гарантия не ломает config.script. Счётчик — STATE.pity.
+    pity: { n: 4, minRarity: 'rare', plateMs: 1100 },
     // Сундук: низ на chestY × высоты, высота chestH × высоты; taps — тапов до открытия, тряска × shakeMul[i]
     chestY: 0.7, chestH: 0.2, taps: 3, shakeMul: [0.8, 1.3, 1.9],
     // Заливка мёдом под вспышкой (вместо белой): до alpha за inMs, спад outMs

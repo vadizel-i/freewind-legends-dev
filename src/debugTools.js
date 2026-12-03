@@ -1,5 +1,6 @@
 import { track } from './analytics.js';
-import { STATE, equip, debugSetRun } from './state.js';
+import { CONFIG } from './config.js';
+import { STATE, equip, debugSetRun, save } from './state.js';
 import { scriptFor } from './script.js';
 import { copyStats, summary } from './playtest.js';
 
@@ -46,6 +47,15 @@ export function initDebugTools(game) {
     }],
   );
   row(['Copy stats', () => copyStats()], ['summary→log', () => console.log('[summary]', summary())]);
+  // Гарантия: pity −1 — счётчик на n−1 (следующий сундук без rare+ даст ещё +1 → гарантия), pity n — следующий сундук гарантирован,
+  // pity 0 — сброс; chest roll — настоящий бросок по удаче (счётчик двигается), без сценарной редкости
+  const PN = CONFIG.result.pity.n;
+  row(
+    ['pity −1', () => { STATE.pity = Math.max(0, PN - 1); save(); track('pity_set', { pity: STATE.pity }); }],
+    ['pity n', () => { STATE.pity = PN; save(); track('pity_set', { pity: STATE.pity }); }],
+    ['pity 0', () => { STATE.pity = 0; save(); track('pity_set', { pity: 0 }); }],
+    ['chest roll', () => go({ type: 'normal', jump: 'result', jumpChest: null })],
+  );
   row(...[1, 2, 3, 4, 5].map((n) => [`run ${n}`, () => { debugSetRun(n); go({ type: runType(n) }); }]));
 
   const toggle = document.createElement('button');

@@ -53,7 +53,7 @@ export function rollItem(rarity) {
 export class ResultScene extends Phaser.Scene {
   constructor() { super('Result'); }
 
-  init(data) { this.res = data ?? {}; }
+  init(data) { this.res = data ?? {}; this.pityTxt = null; this.pityOn = false; this.pityHit = false; }
 
   create() {
     ensureTextures(this);
@@ -108,8 +108,14 @@ export class ResultScene extends Phaser.Scene {
   async victory() {
     const R = CONFIG.result, type = this.res.type ?? 'normal';
     const luck = computeLuck(this.res.score ?? 0, type);
+    const scripted = !!this.res.chest?.rarity;
     this.rarity = this.res.chest?.rarity ?? rarityForLuck(luck.total, type);
-    if (this.res.chest?.rarity) luck.total = fitLuck(luck.total, this.rarity);
+    // Гарантия: только для сундуков без сценария; счётчик сохраняется в openChest-шаге
+    const P = R.pity;
+    this.pityHit = !scripted && STATE.pity >= P.n && RARITY_ORDER.indexOf(this.rarity) < RARITY_ORDER.indexOf(P.minRarity);
+    if (this.pityHit) this.rarity = P.minRarity;
+    this.pityOn = !scripted;
+    if (scripted || this.pityHit) luck.total = fitLuck(luck.total, this.rarity);
     luck.meter = Math.min(luck.meter, luck.total);
     this.itemId = this.res.chest?.item ?? rollItem(this.rarity);
     this.title(CONFIG.text.victory, '#ffe9a6');
@@ -141,7 +147,16 @@ export class ResultScene extends Phaser.Scene {
   async luckBar(luck) {
     const L = CONFIG.result.luck, fam = CONFIG.colors.fam;
     const w = L.barW, h = L.barH, x0 = (this.W - w) / 2, y = this.H * 0.25;
-    const pl = this.add.image(this.W / 2, y + 4, ensurePlaque(this, w + 60, h + 66)).setDepth(90).setAlpha(0);
+    // Счётчик гарантии под шкалой: что будет со счётчиком после этого сундука (rare+ — сброс), K = через сколько сундуков гарантия
+    const P = CONFIG.result.pity, ext = this.pityOn ? 32 : 0;
+    const pl = this.add.image(this.W / 2, y + 4 + ext / 2, ensurePlaque(this, w + 60, h + 66 + ext)).setDepth(90).setAlpha(0);
+    let pityTxt = null;
+    if (this.pityOn) {
+      const after = RARITY_ORDER.indexOf(this.rarity) >= RARITY_ORDER.indexOf(P.minRarity) ? 0 : STATE.pity + 1;
+      const k = Math.max(1, P.n - after + 1);
+      pityTxt = this.text(this.W / 2, y + h + 26, `${CONFIG.text.pityIn} ${k}`, 22, css(fam[CONFIG.rarities[P.minRarity].fam].l)).setAlpha(0);
+      this.pityTxt = pityTxt;
+    }
     const label = this.text(x0 + 8, y - 26, CONFIG.text.luck, 24, css(fam.honey.l)).setOrigin(0, 0.5).setAlpha(0);
     const clover = this.add.image(x0 - 4, y - 26, 'badge_luck').setDepth(100).setAlpha(0);
     clover.setDisplaySize(34, 34); clover.x -= 18;
@@ -154,7 +169,7 @@ export class ResultScene extends Phaser.Scene {
       m.fillStyle(CONFIG.colors.ink, 1).fillCircle(0, 0, 11).fillStyle(f.m, 1).fillCircle(0, 0, 8).fillStyle(f.l, 0.9).fillCircle(-2, -2, 3);
       return { r, x: mx, m, f, hit: false };
     });
-    this.tweens.add({ targets: [pl, label, clover, val, g, ...marks.map((k) => k.m)], alpha: 1, duration: 260 });
+    this.tweens.add({ targets: [pl, label, clover, val, g, ...marks.map((k) => k.m), ...(pityTxt ? [pityTxt] : [])], alpha: 1, duration: 260 });
     const st = { v: 0 };
     const draw = () => {
       const fw = (w * st.v) / L.cap;
@@ -235,6 +250,7 @@ export class ResultScene extends Phaser.Scene {
     const auraK = aura.scaleX;
     await chest.appear();
     this.tweens.add({ targets: aura, alpha: legend ? 0.35 : 0.2, duration: 500 });
+    if (this.pityHit) await this.pityPlate(cx, by - ch - 50, fam);
 
     // Первый раз — подсказка с кольцами (config.hints.chest); дальше — просто «Tap!» под сундуком
     // Цель подсказки — здесь: центр сундука
@@ -275,11 +291,29 @@ export class ResultScene extends Phaser.Scene {
     await this.tween({ targets: fill, fillAlpha: H.alpha * (legend ? 1.15 : 1), duration: H.inMs, ease: 'Sine.Out' });
     this.tweens.add({ targets: fill, fillAlpha: 0, duration: H.outMs * (legend ? 1.4 : 1), ease: 'Sine.InOut', onComplete: () => fill.destroy() });
     STATE.chests++;
+    // Счётчик гарантии: rare+ — сброс; иначе +1 (сценарные сундуки без rare+ его не двигают)
+    const P = R.pity, high = RARITY_ORDER.indexOf(this.rarity) >= RARITY_ORDER.indexOf(P.minRarity);
+    if (high) STATE.pity = 0; else if (this.pityOn) STATE.pity++;
     save();
-    track('chest_open', { rarity: this.rarity, item: this.itemId, luck: Math.round(this.luck ?? 0), chests: STATE.chests });
+    if (this.pityHit) track('pity_trigger', { rarity: this.rarity, after: P.n, chests: STATE.chests });
+    track('chest_open', { rarity: this.rarity, item: this.itemId, luck: Math.round(this.luck ?? 0), chests: STATE.chests, pity: !!this.pityHit, pityCount: STATE.pity });
     await opening;
     this.tweens.add({ targets: aura, alpha: 0, duration: 600, onComplete: () => aura.destroy() });
     await this.revealItem(mid, fam, legend);
+  }
+
+  // Плашка «Guaranteed!» над сундуком перед открытием (цвет семьи минимальной редкости гарантии)
+  async pityPlate(x, y, fam) {
+    const plate = this.add.container(x, y).setDepth(110);
+    const bg = this.add.image(0, 0, ensurePlaque(this, 400, 84));
+    const t = this.add.text(0, 0, CONFIG.text.pityPlate, { fontFamily: FONT, fontSize: '40px', fontStyle: 'bold', color: css(fam.l), stroke: CONFIG.colors.textStroke, strokeThickness: 5, resolution: 2 }).setOrigin(0.5);
+    plate.add([bg, t]);
+    popIn(this, plate, 100);
+    sfx.play('spark_perfect', { volume: 0.7 });
+    fx.ring(this, x, y, { size: 200, tint: fam.m, ms: 500, depth: 108 });
+    await this.wait(CONFIG.result.pity.plateMs);
+    await this.tween({ targets: plate, alpha: 0, duration: 260 });
+    plate.destroy();
   }
 
   // Легендарный: заряд — сундук дрожит, перья стягиваются по спирали, свет разгорается
@@ -306,6 +340,7 @@ export class ResultScene extends Phaser.Scene {
     const R = CONFIG.result, I = R.item, LG = R.legendary;
     const item = CONFIG.items[this.itemId];
     if (!item) { this.finishButtons(null); return; }
+    if (this.pityTxt) this.tweens.add({ targets: this.pityTxt, alpha: 0, duration: 300 });
     const dup = owns(this.itemId);
     addItem(this.itemId);
     if (dup) addGold(R.dupGold);
