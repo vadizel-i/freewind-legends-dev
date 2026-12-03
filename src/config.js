@@ -460,7 +460,7 @@ export const CONFIG = {
   // face — ширина лица в долях ширины карточки, faceY — центр лица в долях высоты портрета.
   ui: {
     card: {
-      w: 154, h: 200, gap: 12, bottom: 34, margin: 20, r: 16, frame: 5, bake: 1.5,
+      w: 154, h: 200, gap: 12, bottom: 34, margin: 20, r: 16, frame: 5, bake: 2,   // bake — запекание ×2 (резкость на DPR>1, было 1.5)
       face: 1.0, faceY: 0.42,
       plate: { h: 42, font: 24, padX: 12 },
       badge: 0.15,            // радиус значка в долях ширины

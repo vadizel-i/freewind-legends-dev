@@ -3,12 +3,30 @@ import { CONFIG } from '../config.js';
 // Текстуры, нарисованные кодом (canvas). Создаются один раз на игру.
 const hex = (c, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
-function canvasTex(scene, key, w, h, draw) {
+function canvasTex(scene, key, w, h, draw, hi = true) {
   if (scene.textures.exists(key)) return;
-  const t = scene.textures.createCanvas(key, w, h);
+  const t = hi ? hiCanvas(scene, key, w, h) : scene.textures.createCanvas(key, w, h);
   draw(t.getContext(), w, h);
   t.refresh();
   clampEdges(scene, key);
+}
+
+// Резкость на DPR>1 (src/view.js): канвас рисуется в bakeK раз крупнее (ctx уже отмасштабирован — рисовать
+// в прежних логических px), а для мира размер текстуры прежний: TextureSource и базовый кадр получают
+// логические w×h, UV охватывают весь крупный канвас. Только WebGL (Canvas-рендер читает кадр в px источника).
+export const bakeK = (scene) => (scene.sys.renderer?.gl ? Math.ceil(CONFIG.view.kMax) : 1);
+export function hiCanvas(scene, key, w, h) {
+  const B = bakeK(scene);
+  const t = scene.textures.createCanvas(key, Math.ceil(w) * B, Math.ceil(h) * B);
+  if (B > 1) { t.getContext().scale(B, B); logicalSize(t, Math.ceil(w), Math.ceil(h)); }
+  return t;
+}
+// Текстура нарисована крупнее: для мира — размер w×h (кадры потом добавлять в логических px).
+export function logicalSize(t, w, h) {
+  const src = t.source[0];
+  src.width = w; src.height = h;
+  if (t.context) { t.width = w; t.height = h; }   // CanvasTexture
+  t.get().setSize(w, h);
 }
 
 // WebGL: текстуре со сторонами-степенями двойки (4×256 и т.п.) Phaser ставит wrap REPEAT. Тогда при растяжении
@@ -248,14 +266,14 @@ export function ensureSeamTexture(scene, key) {
   if (scene.textures.exists(seamKey)) return seamKey;
   const src = scene.textures.get(key).getSourceImage();
   const sw = Math.round(src.width * CONFIG.stage.seamFrac);
-  canvasTex(scene, seamKey, sw, src.height, (ctx, w, h) => {
+  canvasTex(scene, seamKey, sw, src.height, (ctx, w, h) => {   // кусок PNG фона — в исходном размере (hi = false)
     ctx.drawImage(src, 0, 0, w, h, 0, 0, w, h);
     ctx.globalCompositeOperation = 'destination-in';
     const g = ctx.createLinearGradient(0, 0, w, 0);
     g.addColorStop(0, 'rgba(0,0,0,0)');
     g.addColorStop(1, 'rgba(0,0,0,1)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  });
+  }, false);
   return seamKey;
 }
 

@@ -1,6 +1,6 @@
 import { CONFIG } from '../config.js';
 import * as sfx from '../audio/sfx.js';
-import { css } from '../battle/textures.js';
+import { css, bakeK, logicalSize } from '../battle/textures.js';
 import { STATE } from '../state.js';
 
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
@@ -11,13 +11,17 @@ let cardUid = 0;
 // Graphics в WebGL перестраивается каждый кадр. Золото (honey) = «можно жать»: рамка, значок, пилюля READY, свечение, пульс.
 
 // Запекание Graphics в текстуру: draw(g) рисует с центром (0, 0)
+// Запекается в bakeK раз крупнее с прежним логическим размером (резкость на DPR>1, textures.js logicalSize).
 function bake(scene, key, w, h, draw) {
+  const B = bakeK(scene), W = Math.ceil(w), H = Math.ceil(h);
   const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  g.scaleCanvas(B, B);
   g.translateCanvas(w / 2, h / 2);
   draw(g);
   if (scene.textures.exists(key)) scene.textures.remove(key);
-  g.generateTexture(key, Math.ceil(w), Math.ceil(h));
+  g.generateTexture(key, W * B, H * B);
   g.destroy();
+  if (B > 1) logicalSize(scene.textures.get(key), W, H);
   return scene.add.image(0, 0, key);
 }
 

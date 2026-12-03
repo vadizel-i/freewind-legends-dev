@@ -1,7 +1,7 @@
 import { CONFIG } from '../config.js';
 import * as sfx from '../audio/sfx.js';
 import { track } from '../analytics.js';
-import { css } from '../battle/textures.js';
+import { css, hiCanvas } from '../battle/textures.js';
 import { computeLayout } from '../battle/layout.js';
 import { STATE, partyPower } from '../state.js';
 import { scriptFor } from '../script.js';
@@ -18,7 +18,7 @@ function cardTexture(scene, type, w, h, locked) {
   if (scene.textures.exists(key)) return key;
   const E = CONFIG.expedition.types[type], bg = CONFIG.backgrounds[E.bg], col = CONFIG.colors;
   const fam = col.fam[CONFIG.rarities[type === 'normal' ? 'common' : type].fam];
-  const t = scene.textures.createCanvas(key, w + PAD * 2, h + PAD * 2);
+  const t = hiCanvas(scene, key, w + PAD * 2, h + PAD * 2);
   const ctx = t.getContext();
   const rr = (x, y, ww, hh, r) => { ctx.beginPath(); ctx.roundRect(x, y, ww, hh, r); };
   ctx.fillStyle = 'rgba(59,42,46,0.45)'; rr(PAD + 2, PAD + 6, w, h, 24); ctx.fill();

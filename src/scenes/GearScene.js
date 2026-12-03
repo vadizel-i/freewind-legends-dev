@@ -4,7 +4,7 @@ import { track } from '../analytics.js';
 import { Unit } from '../battle/Unit.js';
 import * as formation from '../battle/formation.js';
 import { computeLayout } from '../battle/layout.js';
-import { ensureTextures, ensurePlaque, PLAQUE_PAD, css } from '../battle/textures.js';
+import { ensureTextures, ensurePlaque, PLAQUE_PAD, css, hiCanvas } from '../battle/textures.js';
 import { makeButton } from '../ui/Button.js';
 import { Hints } from '../ui/Hint.js';
 import { scriptFor } from '../script.js';
@@ -20,7 +20,7 @@ function cellTexture(scene, rarity, size) {
   const key = `gear_cell_${rarity ?? 'empty'}_${size}`;
   if (scene.textures.exists(key)) return key;
   const P = PLAQUE_PAD, col = CONFIG.colors, r = 22;
-  const t = scene.textures.createCanvas(key, size + P * 2, size + P * 2);
+  const t = hiCanvas(scene, key, size + P * 2, size + P * 2);
   const ctx = t.getContext();
   const rr = (x, y, w, h, rad) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, rad); };
   if (rarity) { ctx.fillStyle = 'rgba(59,42,46,0.45)'; rr(P + 2, P + 5, size, size, r); ctx.fill(); }
@@ -44,7 +44,7 @@ function ensureGearIcons(scene) {
   const col = CONFIG.colors, ink = css(col.ink), cream = css(col.cream);
   const make = (key, w, h, draw) => {
     if (scene.textures.exists(key)) return;
-    const t = scene.textures.createCanvas(key, w, h), ctx = t.getContext();
+    const t = hiCanvas(scene, key, w, h), ctx = t.getContext();
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     draw(ctx, w, h); t.refresh();
   };

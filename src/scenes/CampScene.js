@@ -6,7 +6,7 @@ import { track } from '../analytics.js';
 import { Unit } from '../battle/Unit.js';
 import * as formation from '../battle/formation.js';
 import { computeLayout } from '../battle/layout.js';
-import { ensureTextures, ensurePlaque, PLAQUE_PAD, css } from '../battle/textures.js';
+import { ensureTextures, ensurePlaque, PLAQUE_PAD, css, hiCanvas } from '../battle/textures.js';
 import { makeButton, popIn } from '../ui/Button.js';
 import { Hints } from '../ui/Hint.js';
 import * as anim from '../battle/anim.js';
@@ -342,7 +342,7 @@ export class CampScene extends Phaser.Scene {
   plateTexture(w, fam) {
     const C = CONFIG.camp.plate, P = PLAQUE_PAD, key = `camp_plate_${w}_${C.h}_${fam}`;
     if (this.textures.exists(key)) return key;
-    const t = this.textures.createCanvas(key, w + P * 2, C.h + P * 2), ctx = t.getContext(), ink = css(CONFIG.colors.ink);
+    const t = hiCanvas(this, key, w + P * 2, C.h + P * 2), ctx = t.getContext(), ink = css(CONFIG.colors.ink);
     const rr = (x, y, ww, hh, r) => { ctx.beginPath(); ctx.roundRect(x, y, ww, hh, r); };
     ctx.fillStyle = 'rgba(59,42,46,0.45)'; rr(P + 2, P + 5, w, C.h, C.r); ctx.fill();
     const g = ctx.createLinearGradient(0, P, 0, P + C.h);

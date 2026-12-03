@@ -1,5 +1,5 @@
 import { CONFIG } from '../config.js';
-import { ensurePlaque, PLAQUE_PAD, css } from '../battle/textures.js';
+import { ensurePlaque, PLAQUE_PAD, css, hiCanvas } from '../battle/textures.js';
 
 // Кнопка UI: honey — главная (мёд, рамка ink, тёмный текст), wood — второстепенная (плашка HUD).
 // Срабатывает по pointerdown, зона нажатия 1.5× от видимой (CLAUDE.md). Возвращает Container.
@@ -9,7 +9,7 @@ function ensureHoneyButton(scene, w, h) {
   const key = `ui_btn_honey_${w}x${h}`;
   if (scene.textures.exists(key)) return key;
   const P = PLAQUE_PAD, r = h / 2, fam = CONFIG.colors.fam.honey;
-  const t = scene.textures.createCanvas(key, w + P * 2, h + P * 2);
+  const t = hiCanvas(scene, key, w + P * 2, h + P * 2);   // ×bakeK, резкость на DPR>1
   const ctx = t.getContext();
   const rr = (x, y, ww, hh, rad) => { ctx.beginPath(); ctx.roundRect(x, y, ww, hh, rad); };
   ctx.fillStyle = 'rgba(59,42,46,0.45)'; rr(P + 2, P + 5, w, h, r); ctx.fill();

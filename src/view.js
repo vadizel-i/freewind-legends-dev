@@ -5,7 +5,7 @@ import { gameHeightFor } from './battle/layout.js';
 // камеры всех сцен смотрят на прежний мир 720×H с zoom k. Вся раскладка, тапы и твины — в логических координатах.
 // k = clamp(ширина канваса на экране в CSS px × DPR / 720, 1, kMax): канвас ≈ 1:1 с пикселями экрана,
 // на ПК (DPR 1, канвас ýже 720 CSS px) k = 1 и лишних затрат нет. Ширина игры 720·k — целое число.
-export const VIEW = { k: 1, H: 0, bake: 1 };
+export const VIEW = { k: 1, H: 0 };
 
 // Отладка: ?k=1.5 — принудительный k (замеры FPS), ?k=1 — как до DPR.
 const forced = parseFloat(new URLSearchParams(location.search).get('k'));

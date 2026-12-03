@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js';
 import * as fx from './fx.js';
+import { hiCanvas } from './textures.js';
 
 // Окна Perfect/Good и прощение раннего тапа для похода run типа type (config.sparks.ramp × typeMul, не уже базовых)
 export function sparkWindows(run, type) {
@@ -197,10 +198,9 @@ function bakeRings(scene, cfg) {
   const key = `${RING_KEY}_${radii.join('_')}`;
   const sizeOf = (r, w) => Math.ceil(2 * r + w + 4);
   if (!scene.textures.exists(key)) {
-    const c = document.createElement('canvas');
-    c.width = [4, 6].reduce((a, w) => a + radii.reduce((b, r) => b + sizeOf(r, w) + 2, 0), 0);
-    c.height = sizeOf(radii[radii.length - 1], 6);
-    const ctx = c.getContext('2d');
+    // Канвас в bakeK раз крупнее (резкость на DPR>1), кадры — в логических px (textures.js hiCanvas)
+    const tex = hiCanvas(scene, key, [4, 6].reduce((a, w) => a + radii.reduce((b, r) => b + sizeOf(r, w) + 2, 0), 0), sizeOf(radii[radii.length - 1], 6));
+    const ctx = tex.getContext();
     ctx.strokeStyle = '#ffffff';
     const frames = [];
     let x = 0;
@@ -211,7 +211,7 @@ function bakeRings(scene, cfg) {
       frames.push({ name: `w${w}_${r}`, x, d });
       x += d + 2;
     }
-    const tex = scene.textures.addCanvas(key, c);
+    tex.refresh();
     for (const f of frames) tex.add(f.name, 0, f.x, 0, f.d, f.d);
   }
   // Текстура общая на игру; ключ зависит от радиусов (они могут отличаться по сценарию похода)
