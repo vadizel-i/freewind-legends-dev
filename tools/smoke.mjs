@@ -107,6 +107,8 @@ await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable'
 // =====================================================================================================
 // Прогон 1: игровой цикл
 // =====================================================================================================
+const ONLY_LAB = arg('only', '') === 'lab';   // node tools/smoke.mjs --only lab — только прогон 2 (быстро)
+if (!ONLY_LAB) {
 step('прогон 1: цикл игры (чистое сохранение, ?mode=auto)');
 await open('?debug');
 await ev('localStorage.clear()');   // чистое сохранение: ключи игры живут на этом origin
@@ -210,6 +212,7 @@ await open('?debug&mode=auto');
 await until(active('Camp'), 'лагерь после загрузки старого сейва', 30000);
 const mig = JSON.parse(await ev('JSON.stringify(STATE)'));
 if (mig.gold !== 777 || mig.version !== 3 || 'v' in mig) await fail(`миграция v2 сломана: gold=${mig.gold} version=${mig.version} v=${mig.v}`);
+}
 
 // =====================================================================================================
 // Прогон 2: ?lab — все действия стенда
