@@ -8,7 +8,8 @@ import { Chest } from '../ui/Chest.js';
 import { makeButton, popIn } from '../ui/Button.js';
 import { Hints } from '../ui/Hint.js';
 import { showCopyButton } from '../playtest.js';
-import { STATE, save, addGold, addItem, equip, owns, completeRun } from '../state.js';
+import { STATE, addGold, equip, completeRun } from '../state.js';
+import { planChest, goldForFill, pityCountdown, settleChest, claimItem } from '../rewards.js';
 import { viewW, viewH } from '../view.js';
 
 // Итоги похода поверх боя (docs/TASK_meta.md п.3, числа — config.result).
@@ -16,41 +17,6 @@ import { viewW, viewH } from '../view.js';
 // падает → 3 тапа тряски → заливка мёдом и открытие → вещь вылетает и крутится в лучах → карточка → Equip / Later.
 // Поражение: Defeat и Try again, без наград. Данные: { result, score, type, from: {x,y} — шкала удачи в HUD боя }.
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
-const RARITY_ORDER = ['common', 'rare', 'legendary'];
-
-// Удача сундука (SPEC §6) и её части; fill — заполнение шкалы боя 0..1
-export function computeLuck(score, type = 'normal') {
-  const L = CONFIG.result.luck;
-  const fill = Phaser.Math.Clamp(score / CONFIG.hud.luckMax, 0, 1);
-  const meter = L.meterMax * fill;
-  const extra = L.base + (L.typeBonus[type] ?? 0);
-  return { fill, meter, total: Math.min(L.cap, meter + extra) };
-}
-
-// Сценарный сундук: итог удачи подгоняется под редкость награды (шкала не обгоняет сундук и не отстаёт от него):
-// не меньше порога этой редкости и меньше порога следующей
-export function fitLuck(total, rarity) {
-  const L = CONFIG.result.luck, i = RARITY_ORDER.indexOf(rarity);
-  const lo = i > 0 ? L.rarityAt[rarity] : 0, nextR = RARITY_ORDER[i + 1];
-  const hi = nextR ? L.rarityAt[nextR] - 1 : L.cap;
-  return Phaser.Math.Clamp(total, lo, hi);
-}
-
-export function rarityForLuck(luck, type = 'normal') {
-  const L = CONFIG.result.luck;
-  let r = luck >= L.rarityAt.legendary ? 'legendary' : luck >= L.rarityAt.rare ? 'rare' : 'common';
-  const min = L.minRarity[type] ?? 'common';
-  if (RARITY_ORDER.indexOf(min) > RARITY_ORDER.indexOf(r)) r = min;
-  return r;
-}
-
-// Вещь редкости: сначала те, которых нет; все есть — любая (дубль → золото)
-export function rollItem(rarity) {
-  const pool = Object.keys(CONFIG.items).filter((k) => CONFIG.items[k].rarity === rarity);
-  const fresh = pool.filter((k) => !owns(k));
-  return Phaser.Utils.Array.GetRandom(fresh.length ? fresh : pool) ?? null;
-}
-
 export class ResultScene extends Phaser.Scene {
   constructor() { super('Result'); }
 
@@ -107,18 +73,13 @@ export class ResultScene extends Phaser.Scene {
 
   // ---------- победа ----------
   async victory() {
-    const R = CONFIG.result, type = this.res.type ?? 'normal';
-    const luck = computeLuck(this.res.score ?? 0, type);
-    const scripted = !!this.res.chest?.rarity;
-    this.rarity = this.res.chest?.rarity ?? rarityForLuck(luck.total, type);
-    // Гарантия: только для сундуков без сценария; счётчик сохраняется в openChest-шаге
-    const P = R.pity;
-    this.pityHit = !scripted && STATE.pity >= P.n && RARITY_ORDER.indexOf(this.rarity) < RARITY_ORDER.indexOf(P.minRarity);
-    if (this.pityHit) this.rarity = P.minRarity;
-    this.pityOn = !scripted;
-    if (scripted || this.pityHit) luck.total = fitLuck(luck.total, this.rarity);
-    luck.meter = Math.min(luck.meter, luck.total);
-    this.itemId = this.res.chest?.item ?? rollItem(this.rarity);
+    // Расчёт — src/rewards.js; сцена только показывает
+    const plan = planChest(this.res);
+    const luck = plan.luck;
+    this.rarity = plan.rarity;
+    this.pityHit = plan.pityHit;
+    this.pityOn = plan.pityOn;
+    this.itemId = plan.itemId;
     this.title(CONFIG.text.victory, '#ffe9a6');
     await this.wait(380);
     await this.gold(luck.fill);
@@ -129,8 +90,7 @@ export class ResultScene extends Phaser.Scene {
 
   // Золото за поход: meta.gold [min, max] по заполнению шкалы, счётчиком
   async gold(fill) {
-    const [g0, g1] = CONFIG.meta.gold;
-    const amount = Math.round(g0 + (g1 - g0) * fill);
+    const amount = goldForFill(fill);
     const y = this.H * 0.1 + 74;
     const coin = this.add.image(this.W / 2 - 56, y, 'badge_coin').setDepth(100).setScale(0);
     coin.setDisplaySize(48, 48); const k = coin.scaleX; coin.setScale(0);
@@ -149,13 +109,12 @@ export class ResultScene extends Phaser.Scene {
     const L = CONFIG.result.luck, fam = CONFIG.colors.fam;
     const w = L.barW, h = L.barH, x0 = (this.W - w) / 2, y = this.H * 0.25;
     // Счётчик гарантии под шкалой: что будет со счётчиком после этого сундука (rare+ — сброс), K = через сколько сундуков гарантия
-    const P = CONFIG.result.pity, ext = this.pityOn ? 32 : 0;
+    const ext = this.pityOn ? 32 : 0;
     const pl = this.add.image(this.W / 2, y + 4 + ext / 2, ensurePlaque(this, w + 60, h + 66 + ext)).setDepth(90).setAlpha(0);
     let pityTxt = null;
     if (this.pityOn) {
-      const after = RARITY_ORDER.indexOf(this.rarity) >= RARITY_ORDER.indexOf(P.minRarity) ? 0 : STATE.pity + 1;
-      const k = Math.max(1, P.n - after + 1);
-      pityTxt = this.text(this.W / 2, y + h + 26, `${CONFIG.text.pityIn} ${k}`, 22, css(fam[CONFIG.rarities[P.minRarity].fam].l)).setAlpha(0);
+      const k = pityCountdown(this.rarity);
+      pityTxt = this.text(this.W / 2, y + h + 26, `${CONFIG.text.pityIn} ${k}`, 22, css(fam[CONFIG.rarities[CONFIG.result.pity.minRarity].fam].l)).setAlpha(0);
       this.pityTxt = pityTxt;
     }
     const label = this.text(x0 + 8, y - 26, CONFIG.text.luck, 24, css(fam.honey.l)).setOrigin(0, 0.5).setAlpha(0);
@@ -291,12 +250,8 @@ export class ResultScene extends Phaser.Scene {
     await this.wait(CONFIG.anim.chestOpen.crouchMs);
     await this.tween({ targets: fill, fillAlpha: H.alpha * (legend ? 1.15 : 1), duration: H.inMs, ease: 'Sine.Out' });
     this.tweens.add({ targets: fill, fillAlpha: 0, duration: H.outMs * (legend ? 1.4 : 1), ease: 'Sine.InOut', onComplete: () => fill.destroy() });
-    STATE.chests++;
-    // Счётчик гарантии: rare+ — сброс; иначе +1 (сценарные сундуки без rare+ его не двигают)
-    const P = R.pity, high = RARITY_ORDER.indexOf(this.rarity) >= RARITY_ORDER.indexOf(P.minRarity);
-    if (high) STATE.pity = 0; else if (this.pityOn) STATE.pity++;
-    save();
-    if (this.pityHit) track('pity_trigger', { rarity: this.rarity, after: P.n, chests: STATE.chests });
+    settleChest(this.rarity, this.pityOn);   // счётчики сундуков и гарантии (src/rewards.js)
+    if (this.pityHit) track('pity_trigger', { rarity: this.rarity, after: R.pity.n, chests: STATE.chests });
     track('chest_open', { rarity: this.rarity, item: this.itemId, luck: Math.round(this.luck ?? 0), chests: STATE.chests, pity: !!this.pityHit, pityCount: STATE.pity });
     await opening;
     this.tweens.add({ targets: aura, alpha: 0, duration: 600, onComplete: () => aura.destroy() });
@@ -342,9 +297,7 @@ export class ResultScene extends Phaser.Scene {
     const item = CONFIG.items[this.itemId];
     if (!item) { this.finishButtons(null); return; }
     if (this.pityTxt) this.tweens.add({ targets: this.pityTxt, alpha: 0, duration: 300 });
-    const dup = owns(this.itemId);
-    addItem(this.itemId);
-    if (dup) addGold(R.dupGold);
+    const { dup } = claimItem(this.itemId);
     const tx = this.W / 2, ty = this.H * I.y;
 
     // Лучи: корона fx_ray (яркий конец у центра), медленно вращается; у легендарной — две встречные

@@ -15,7 +15,7 @@ import { playMusic } from '../audio/music.js';
 import { STATE, loadout, levelMul, unlockUlt } from '../state.js';
 import { Hints } from '../ui/Hint.js';
 import { scriptFor, routeFor } from '../script.js';
-import { computeLuck } from './ResultScene.js';
+import { computeLuck } from '../rewards.js';
 import { BattleView } from '../view.js';
 import * as combat from '../battle/combat.js';
 

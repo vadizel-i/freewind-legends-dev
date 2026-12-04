@@ -11,7 +11,8 @@ import { makeButton, popIn } from '../ui/Button.js';
 import { Hints } from '../ui/Hint.js';
 import * as anim from '../battle/anim.js';
 import { scriptFor } from '../script.js';
-import { STATE, save, loadout, owns, spendGold, takeJoins, hasNewGear } from '../state.js';
+import { STATE, loadout, takeJoins, hasNewGear } from '../state.js';
+import { isMaxLevel, buyUpgrade, hintRules } from '../campLogic.js';
 import { viewW, viewH } from '../view.js';
 
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
@@ -85,11 +86,10 @@ export class CampScene extends Phaser.Scene {
   // Какие подсказки сейчас уместны (условия переоцениваются каждый кадр; offer идемпотентна)
   offerHints() {
     const free = this.input.enabled && !this.gearOpen && !this.adventure.disabled && !this.joining.length;
-    const weaponOwned = Object.keys(CONFIG.items).some((k) => CONFIG.items[k].slot === 'weapon' && owns(k));
-    this.hints.offer('gear', () => this.input.enabled && !this.gearOpen && !STATE.equipped.weapon && weaponOwned && !!this.gearBtn);
-    this.hints.offer('go', () => free && !!STATE.equipped.weapon && STATE.run === 2);
-    const lead = Object.keys(CONFIG.heroes).find((id) => CONFIG.heroes[id].leader), lv = STATE.levels[lead] ?? 1, U = CONFIG.camp.upgrade;
-    this.hints.offer('upgrade', () => free && STATE.run >= 3 && lv < U.maxLevel && STATE.gold >= U.costs[lv - 1]);
+    const R = () => hintRules({ inputOn: this.input.enabled, gearOpen: this.gearOpen, free, hasGearBtn: !!this.gearBtn });   // условия — src/campLogic.js
+    this.hints.offer('gear', () => R().gear);
+    this.hints.offer('go', () => free && R().go);
+    this.hints.offer('upgrade', () => free && R().upgrade);
   }
 
   // ---------- фон: костёр, свет, светлячки ----------
@@ -399,14 +399,13 @@ export class CampScene extends Phaser.Scene {
   // Тап по герою / плашке / кнопке — один и тот же апгрейд
   tapUpgrade(id, btn) {
     if (this.gearOpen || this.joining.length) return;
-    const U = CONFIG.camp.upgrade;
-    if ((STATE.levels[id] ?? 1) >= U.maxLevel) return;
+    if (isMaxLevel(id)) return;
     this.upgrade(id, btn ?? this.ui.find((o) => o.id === id));
   }
 
   upgrade(id, btn) {
-    const U = CONFIG.camp.upgrade, lv = STATE.levels[id] ?? 1, cost = U.costs[lv - 1];
-    if (!spendGold(cost)) {
+    const r = buyUpgrade(id);
+    if (!r.ok) {
       // Не хватает: кнопка покачивается (не серая)
       sfx.play('ui_deny');
       if (btn) { this.tweens.killTweensOf(btn);
@@ -414,11 +413,10 @@ export class CampScene extends Phaser.Scene {
       this.tweens.add({ targets: this.goldText, scale: 1.18, duration: 120, yoyo: true, repeat: 1 });
       return;
     }
-    STATE.levels[id] = lv + 1;
+    const { level, cost } = r;
     this.hints.done('upgrade');
-    save();
     sfx.play('level_up');
-    track('hero_upgrade', { hero: id, level: lv + 1, cost, gold: STATE.gold });
+    track('hero_upgrade', { hero: id, level, cost, gold: STATE.gold });
     this.refreshGold();
     const u = this.heroUnit(id);
     if (u) this.levelBurst(u);
