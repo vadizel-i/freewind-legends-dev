@@ -17,6 +17,7 @@ import { Hints } from '../ui/Hint.js';
 import { scriptFor, routeFor } from '../script.js';
 import { computeLuck } from './ResultScene.js';
 import { BattleView } from '../view.js';
+import * as combat from '../battle/combat.js';
 
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
 
@@ -58,7 +59,7 @@ export class BattleScene extends Phaser.Scene {
     this.bossActive = false;
 
     // Отряд, уровни и экипировка — из state (src/state.js)
-    this.party = STATE.party.filter((id) => CONFIG.heroes[id]);
+    this.party = combat.partyIds(STATE.party);
     this.loadout = loadout();
     this.runNo = STATE.run;
     this.noLose = this.runNo <= CONFIG.meta.noLoseRuns;
@@ -89,56 +90,17 @@ export class BattleScene extends Phaser.Scene {
     } else this.time.delayedCall(700, () => this.startWave(0));
   }
 
-  // Сколько карточек будет в бою (до создания героев): герои отряда со скиллом, лидер — если надет посох, ульта — если открыта
-  plannedCards() {
-    const heroes = STATE.party.filter((id) => CONFIG.heroes[id]);
-    const n = heroes.filter((id) => (CONFIG.heroes[id].leader ? !!STATE.equipped.weapon : !!CONFIG.heroes[id].ability)).length;
-    return n + (CONFIG.hud.showUlt && STATE.ultUnlocked && heroes.some((id) => CONFIG.heroes[id].leader) ? 1 : 0);
-  }
-
-  // Герой с учётом уровня (meta.levelMul): HP и урон автоатаки
-  // и надетых шмоток (items.*.partyHpMul — дорожный плащ)
-  heroDef(id) {
-    const d = CONFIG.heroes[id], k = levelMul(id);
-    const hpMul = this.gearItems().reduce((m, it) => m * (it.partyHpMul ?? 1), 1);
-    // Лидер без оружия — ближний боец (config.leader.unarmed): те же melee/leash, что у Haldor, удар кулаком
-    const bare = d.leader && !this.loadout.weapon ? CONFIG.leader.unarmed : null;
-    return { ...d, ...(bare ?? {}), hp: Math.round(d.hp * k * hpMul), atk: (bare?.atk ?? d.atk) * k };
-  }
-
-  // Надетые шмотки лидера (config.items); без лидера в отряде пассивки не действуют
-  gearItems() {
-    if (!this.party.some((id) => CONFIG.heroes[id].leader)) return [];
-    return ['weapon', 'necklace', 'costume'].map((s) => CONFIG.items[this.loadout[s]]).filter(Boolean);
-  }
-
+  // Расчёты отряда и шмоток — src/battle/combat.js; здесь только привязка к STATE и сцене
+  plannedCards() { return combat.plannedCards(STATE); }
+  heroDef(id) { return combat.heroDef(id, { party: this.party, loadout: this.loadout, k: levelMul(id) }); }
+  gearItems() { return combat.gearItems(this.party, this.loadout); }
   // Пассивки шмоток в бою: реген отряда (items.*.regen), тихо, раз в tickMs
-  updateGear(delta) {
-    for (const it of this.gearItems()) {
-      if (!it.regen) continue;
-      this.regenAcc = (this.regenAcc ?? 0) + delta;
-      if (this.regenAcc < it.regen.tickMs) continue;
-      this.regenAcc -= it.regen.tickMs;
-      for (const h of this.aliveHeroes()) h.heal(h.maxHp * it.regen.frac, { quiet: true });
-    }
-  }
-
-  // Perfect: лечение всему отряду от шмоток (items.*.perfectHeal — ожерелье восстановления)
-  gearPerfectHeal() {
-    for (const it of this.gearItems()) {
-      if (!it.perfectHeal) continue;
-      for (const h of this.aliveHeroes()) if (h.hp < h.maxHp) h.heal(h.maxHp * it.perfectHeal);
-    }
-  }
+  updateGear(delta) { combat.gearRegen(this, this.gearItems(), this.heroes, delta); }
+  gearPerfectHeal() { combat.gearPerfectHeal(this.gearItems(), this.heroes); }
 
   // ---------- Ход похода (config.run) ----------
-  segmentForWave(i) { return this.route.segments.find((s) => s.waves?.includes(i)); }
-  bgForWave(i) { return this.segmentForWave(i)?.bg ?? CONFIG.stage.background; }
-  // Сегмент босса играется, только если его враг есть в config.enemies
-  get bossSegment() {
-    const s = this.route.segments.find((x) => x.boss);
-    return s && CONFIG.enemies[s.enemy] ? s : null;
-  }
+  bgForWave(i) { return combat.bgForWave(this.route, i); }
+  get bossSegment() { return combat.bossSegment(this.route); }
 
   // Ряды следуют за землёй (при смене фона плавно сдвигаются вместе с ней)
   placeUnits() {
@@ -247,11 +209,9 @@ export class BattleScene extends Phaser.Scene {
     this.spawning = true;
     this.waveStartedAt = this.time.now;
     const w = this.waves[i];
-    const queue = w.spawns.flatMap((s) => Array(s.count).fill(s.type));
+    const queue = combat.waveQueue(w);
     // Сетка — по самому широкому врагу волны, чтобы крупные не наезжали на соседей
-    const widest = [...new Set(queue)].reduce((a, b) =>
-      (formation.halfWidth(this, this.layout, CONFIG.enemies[b], 1) > formation.halfWidth(this, this.layout, CONFIG.enemies[a], 1) ? b : a));
-    this.setLadder(widest, queue.length);
+    this.setLadder(combat.widestType(queue, (d) => formation.halfWidth(this, this.layout, d, 1)), queue.length);
     this.banner(`${CONFIG.text.wave} ${i + 1}/${this.waves.length}`);
     sfx.play('wave_start');
     this.hud.waveStart(i);
@@ -271,11 +231,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   // Первый свободный слот сетки (порядок: середина → ближняя → дальняя); нет — null
-  freeSlot() {
-    const busy = new Set(this.aliveEnemies().map((e) => e.slot));
-    const i = this.ladder.findIndex((_, k) => !busy.has(k));
-    return i < 0 ? null : i;
-  }
+  freeSlot() { return combat.freeSlot(this.ladder, this.enemies); }
 
   claimSlot(e) {
     e.slot = this.freeSlot();
@@ -296,10 +252,10 @@ export class BattleScene extends Phaser.Scene {
   onWaveCleared() {
     this.waveCleared = true;
     track('wave_complete', { wave: this.waveIndex + 1, ms: Math.round(this.time.now - this.waveStartedAt) });
-    const last = this.waveIndex + 1 >= this.waves.length;
-    if (this.bossActive || (last && !this.bossSegment)) { this.endRun('win'); return; }
-    if (last) { this.startBoss(); return; }
-    this.startMarch(this.waveIndex + 1);
+    const next = combat.afterWave({ waveIndex: this.waveIndex, waveCount: this.waves.length, bossActive: this.bossActive, hasBoss: !!this.bossSegment });
+    if (next === 'win') this.endRun('win');
+    else if (next === 'boss') this.startBoss();
+    else this.startMarch(this.waveIndex + 1);
   }
 
   // Марш между волнами: фон разгоняется и тормозит, герои шагают на месте,
@@ -349,46 +305,14 @@ export class BattleScene extends Phaser.Scene {
     anim.luckSparks(this, anim.chestPoint(e), this.hud.luckTarget(), () => this.hud.luckHit());
   }
 
-  // ---------- Цели ----------
-  aliveHeroes() { return this.heroes.filter((h) => h.alive); }
-  aliveEnemies() { return this.enemies.filter((e) => e.alive); }
-
-  frontHero() {
-    const alive = this.aliveHeroes();
-    return alive.reduce((a, b) => (b.x > a.x ? b : a), alive[0]);
-  }
-
-  frontEnemy() {
-    const alive = this.aliveEnemies().filter((e) => e.x < this.layout.W - 20);
-    return alive.reduce((a, b) => (b.x < a.x ? b : a), alive[0]);
-  }
-
-  // Передний враг каждой дорожки (по ladderPos.t) среди стоящих на экране
-  laneFronts() {
-    const best = new Map();
-    for (const e of this.aliveEnemies()) {
-      if (!this.onScreen(e)) continue;
-      const key = e.ladderPos ? e.ladderPos.t.toFixed(2) : Math.round(e.y);
-      const b = best.get(key);
-      if (!b || e.x < b.x) best.set(key, e);
-    }
-    return [...best.values()];
-  }
-
-  mostWounded() {
-    const hurt = this.aliveHeroes().filter((h) => h.hp < h.maxHp);
-    return hurt.reduce((a, b) => (b.hpRatio < a.hpRatio ? b : a), hurt[0]);
-  }
-
-  densestEnemy(radius) {
-    let best = null, bestN = -1;
-    // Только враги на экране (ждущие за краем не цель)
-    for (const e of this.aliveEnemies().filter((o) => o.x < this.layout.W - 20)) {
-      const n = this.aliveEnemies().filter((o) => Phaser.Math.Distance.Between(e.x, e.y, o.x, o.y) <= radius).length;
-      if (n > bestN) { best = e; bestN = n; }
-    }
-    return best;
-  }
+  // ---------- Цели (выбор — src/battle/combat.js) ----------
+  aliveHeroes() { return combat.alive(this.heroes); }
+  aliveEnemies() { return combat.alive(this.enemies); }
+  frontHero() { return combat.frontHero(this.heroes); }
+  frontEnemy() { return combat.frontEnemy(this.enemies, this.layout.W); }
+  laneFronts() { return combat.laneFronts(this.enemies, this.layout.W); }
+  mostWounded() { return combat.mostWounded(this.heroes); }
+  densestEnemy(radius) { return combat.densestEnemy(this.enemies, this.layout.W, radius); }
 
   // ---------- Основной цикл ----------
   update(time, delta) {
@@ -403,7 +327,7 @@ export class BattleScene extends Phaser.Scene {
       this.sparks.update(time);
       if (AUTO) this.updateAuto(time, delta);
       this.enemies = this.enemies.filter((e) => e.alive || e.sprite.active);
-      if (!this.spawning && !this.waveCleared && this.waveIndex >= 0 && this.aliveEnemies().length === 0) this.onWaveCleared();
+      if (combat.waveDone(this)) this.onWaveCleared();
       if (this.aliveHeroes().length === 0) this.endRun('lose');
     }
     for (const c of this.cards) c.update();
@@ -418,44 +342,11 @@ export class BattleScene extends Phaser.Scene {
   }
 
   // ---------- Ближний бой (config.melee) ----------
-  onScreen(u) { return u.x < this.layout.W - 20; }
+  onScreen(u) { return combat.onScreen(u, this.layout.W); }
 
-  // Цель врага держится, пока жива; новая — по def.aggro: front — передний герой, nearest — ближайший.
-  enemyTarget(e) {
-    if (e.target?.alive) return e.target;
-    const alive = this.aliveHeroes();
-    if (!alive.length) return null;
-    e.target = e.def.aggro === 'nearest'
-      ? alive.reduce((a, b) => (Phaser.Math.Distance.Between(e.x, e.y, b.x, b.y) < Phaser.Math.Distance.Between(e.x, e.y, a.x, a.y) ? b : a))
-      : this.frontHero();
-    return e.target;
-  }
-
-  // Цель героя-милишника: держится, пока жива и на экране; новая — ближайший враг на экране.
-  heroMeleeTarget(h) {
-    if (h.target?.alive && this.onScreen(h.target)) return h.target;
-    const list = this.aliveEnemies().filter((e) => this.onScreen(e));
-    h.target = list.length
-      ? list.reduce((a, b) => (Phaser.Math.Distance.Between(h.x, h.y, b.x, b.y) < Phaser.Math.Distance.Between(h.x, h.y, a.x, a.y) ? b : a))
-      : null;
-    return h.target;
-  }
-
-  // Ближайший впереди враг той же дорожки (стоят друг за другом, не насквозь)
-  allyAhead(e) {
-    let best = null;
-    for (const o of this.aliveEnemies()) {
-      if (o === e || !o.ladderPos || Math.abs(o.ladderPos.t - e.ladderPos.t) > 0.01 || o.x >= e.x) continue;
-      if (!best || o.x > best.x) best = o;
-    }
-    return best;
-  }
-
-  // Удар по цели, если готов; урон в кадр контакта
+  // Удар по цели, если готов (combat.takeSwing); урон в кадр контакта анимации
   strike(u, t, time, onHit) {
-    if (u.attackTimer < u.def.attackMs || u.isBusy(time)) return;
-    u.attackTimer = 0;
-    u.busyUntil = time + (u.side === 'hero' ? 800 : 500);
+    if (!combat.takeSwing(u, time)) return;
     anim[u.def.attackAnim](u, { target: t, kind: u.def.projectile, onImpact: () => u.alive && t.alive && onHit() });
   }
 
@@ -471,8 +362,7 @@ export class BattleScene extends Phaser.Scene {
   // сразу появляется лечащая искра; тап в окно Perfect/Good лечит героя и даёт Clutch (очки в шкалу удачи).
   startClutch(e, t, C) {
     this.clutch = { hero: t, left: C.retries };
-    const amount = t.hp - t.maxHp * C.leaveHp;
-    t.damage(amount > 0 ? amount : e.def.atk, { from: e, crit: true });
+    t.damage(combat.clutchHit(t, C, e.def.atk), { from: e, crit: true });
     this.softShake();
     track('clutch_setup', { hero: t.id, hp: Math.round(t.hpRatio * 100) + '%' });
     this.time.delayedCall(450, () => this.spawnClutchSpark());
@@ -507,36 +397,22 @@ export class BattleScene extends Phaser.Scene {
   }
 
   updateEnemies(time, delta) {
-    if (!this.frontHero()) return;
-    const W = this.layout.W, M = CONFIG.melee;
-    // Перемещение своей походкой (def.move: stomp | glide | прыжок слайма), заход не длиннее anim.moveDist
-    // Мокрый враг (скилл Naia) ходит и бьёт медленнее: e.speedMul
-    const hop = (e, dist) => {
-      const ms = Math.max(350, (dist / (e.def.speed * e.speedMul)) * 1000);
-      e.busyUntil = time + ms;
-      anim.move(e, { dx: -dist, durationMs: ms });
-    };
+    if (!combat.frontHero(this.heroes)) return;
+    const W = this.layout.W;
     for (const e of this.aliveEnemies()) {
       if (!e.ladderPos) { this.claimSlot(e); if (!e.ladderPos) continue; }
       if (time < e.stunUntil) continue;
+      // Мокрый враг (скилл Naia) ходит и бьёт медленнее: e.speedMul
       e.attackTimer += delta * e.speedMul;
-      const t = this.enemyTarget(e);
+      const t = combat.enemyTarget(e, this.heroes);
       if (!t) continue;
-      if (e.def.melee) {
-        // Милишник: прыжками прямо к цели и держит контакт; свою дорожку не обгоняет
-        const gap = e.edgeGapTo(t);
-        let room = gap - e.def.melee.reach;
-        const ahead = this.allyAhead(e);
-        if (ahead) room = Math.min(room, e.frameRect().x - ahead.frameRect().right - M.queueGap);
-        if (room > M.tolerance) { if (!e.isBusy(time)) hop(e, Math.min(anim.moveDist(e), room)); continue; }
-        if (gap <= e.def.melee.reach + M.tolerance) this.strike(e, t, time, () => this.hitHero(e, t));
-        continue;
-      }
-      // Дальник: встаёт на свой слот сетки (не дальше правого края) и бьёт оттуда
-      const half = (e.body.width * e.bodyScale * e.rowScale) / 2;
-      const stopX = Math.min(e.ladderPos.x, W - CONFIG.formation.edgeMargin - half);
-      if (e.x > stopX + 2) { if (!e.isBusy(time)) hop(e, Math.min(anim.moveDist(e), e.x - stopX)); continue; }
-      this.strike(e, t, time, () => this.hitHero(e, t));
+      const act = combat.enemyMove(e, t, { time, W, enemies: this.enemies, maxStep: anim.moveDist(e) });
+      if (act?.hop) {
+        // Перемещение своей походкой (def.move: stomp | glide | прыжок слайма), заход не длиннее anim.moveDist
+        const ms = combat.hopMs(e, act.hop);
+        e.busyUntil = time + ms;
+        anim.move(e, { dx: -act.hop, durationMs: ms });
+      } else if (act?.strike) this.strike(e, t, time, () => this.hitHero(e, t));
     }
   }
 
@@ -544,28 +420,16 @@ export class BattleScene extends Phaser.Scene {
     for (const h of this.aliveHeroes()) {
       h.attackTimer += delta;
       if (h.def.melee) { this.updateMeleeHero(h, time, delta); continue; }
-      if (h.attackTimer < h.def.attackMs || h.isBusy(time)) continue;
-      const t = this.frontEnemy();
-      if (!t || t.x - h.x > h.def.range) { h.attackTimer = h.def.attackMs; continue; }
-      this.strike(h, t, time, () => t.damage(h.def.atk, { from: h }));
+      const t = combat.rangedHeroTarget(h, this.enemies, this.layout.W, time);
+      if (t) this.strike(h, t, time, () => t.damage(h.def.atk, { from: h }));
     }
   }
 
-  // Герой-милишник: идёт к цели (не дальше leash от места в строю) и держит контакт; без врагов — в строй.
+  // Герой-милишник: шаги и удар решает combat.meleeHeroMove; здесь — анимация шага и сам удар
   updateMeleeHero(h, time, delta) {
-    const D = h.def.melee, M = CONFIG.melee;
-    const t = this.heroMeleeTarget(h);
-    const step = (D.moveSpeed * delta) / 1000;
-    h.advance ??= 0;
-    let moving = false;
-    if (!t) {
-      if (h.advance > 0.5) { h.advance = Math.max(0, h.advance - step); moving = true; }
-    } else if (!h.isBusy(time)) {
-      const gap = h.edgeGapTo(t);
-      const want = Math.min(gap - D.reach, D.leash - h.advance);
-      if (gap > D.reach + M.tolerance && want > 0.5) { h.advance += Math.min(step, want); moving = true; }
-      else if (gap <= D.reach + M.tolerance) this.strike(h, t, time, () => t.damage(h.def.atk, { from: h }));
-    }
+    const t = combat.heroMeleeTarget(h, this.enemies, this.layout.W);
+    const { moving, strike } = combat.meleeHeroMove(h, t, time, delta);
+    if (strike) this.strike(h, t, time, () => t.damage(h.def.atk, { from: h }));
     // Шаг во время движения (в марше шаг включает сам марш)
     if (moving !== !!h.walking && !this.marching) moving ? anim.step(h) : anim.idle(h);
     h.walking = moving;
@@ -577,16 +441,15 @@ export class BattleScene extends Phaser.Scene {
 
   // ---------- Способности ----------
   // Бонус за тайминг (config.abilities.sparkBonus): на экране есть искра → сильнее и с золотой окантовкой.
-  sparkBonus() {
-    return !!CONFIG.abilities.sparkBonus && this.sparks.list.length > 0;
-  }
+  sparkBonus() { return combat.sparkBonus(this.sparks.list.length); }
 
   // Анимация способности перебивает автоатаку (урон автоатаки при этом не теряется).
+  // Цели и урон — combat.*; здесь анимация, урон в её кадр контакта и эффекты.
   castAbility(hero) {
     if (this.state !== 'fight' || !hero.alive) return false;
     const ab = hero.ability;
     const bonus = this.sparkBonus();
-    const dmg = (v) => Math.round(v * (bonus ? CONFIG.abilities.sparkBonusMul : 1));
+    const dmg = (v) => combat.abilityDamage(v, bonus);
     let targets = 0;
     hero.busyUntil = this.time.now + 700;
 
@@ -640,7 +503,7 @@ export class BattleScene extends Phaser.Scene {
       const c = this.densestEnemy(ab.radius);
       if (!c) return false;
       const cx = c.x, cy = c.y - c.height * 0.3;
-      const hit = this.aliveEnemies().filter((e) => Phaser.Math.Distance.Between(cx, cy, e.x, e.y - e.height * 0.3) <= ab.radius);
+      const hit = combat.enemiesNear(this.enemies, cx, cy, ab.radius, (e) => ({ x: e.x, y: e.y - e.height * 0.3 }));
       const floorY = hit.reduce((a, e) => a + e.y, 0) / Math.max(1, hit.length);
       anim.staffCast(hero, {
         point: { x: cx, y: cy }, kind: 'water', scale: 1.5, gold: bonus, orb: { floorY, radius: ab.radius },
@@ -662,10 +525,7 @@ export class BattleScene extends Phaser.Scene {
         points: pts, radius: ab.radius, staggerMs: ab.staggerMs, gold: bonus,
         onLeaf: (i) => {
           const p = pts[i];
-          for (const e of this.aliveEnemies()) {
-            const q = anim.chestPoint(e);
-            if (Phaser.Math.Distance.Between(p.x, p.y, q.x, q.y) <= ab.radius) e.damage(dmg(ab.damage), { from: hero });
-          }
+          for (const e of combat.enemiesNear(this.enemies, p.x, p.y, ab.radius, anim.chestPoint)) e.damage(dmg(ab.damage), { from: hero });
         },
       });
       targets = new Set(pts.map((p) => p.unit)).size;
@@ -693,8 +553,7 @@ export class BattleScene extends Phaser.Scene {
 
   // Точки залпа: листья по очереди в ближайших к центру группы врагов (грудь), лишние — со сдвигом рядом.
   volleyPoints(center, ab) {
-    const dist = (e) => Phaser.Math.Distance.Between(e.x, e.y, center.x, center.y);
-    const near = this.aliveEnemies().filter((e) => this.onScreen(e) && dist(e) <= ab.radius * 1.5).sort((a, b) => dist(a) - dist(b));
+    const near = combat.volleyTargets(this.enemies, this.layout.W, center, ab.radius);
     const spread = CONFIG.anim.volley.spread * ab.radius;
     return Array.from({ length: ab.leaves }, (_, i) => {
       const e = near[i % near.length];
@@ -712,7 +571,7 @@ export class BattleScene extends Phaser.Scene {
     if (!targets.length) return false;
     const bonus = this.sparkBonus();
     const mantle = this.loadout.costume === 'mantle';
-    const dmg = Math.round(CONFIG.ult.damage * (mantle ? CONFIG.ult.mantleMul : 1) * (bonus ? CONFIG.abilities.sparkBonusMul : 1));
+    const dmg = combat.ultDamage(mantle, bonus);
     // Лидер занят до конца ульты (её длина зависит от паузы на кат-ин и hit-stop) — освобождается по окончании
     u.busyUntil = Infinity;
     anim.starfall(u, {
@@ -729,16 +588,9 @@ export class BattleScene extends Phaser.Scene {
   updateAuto(time, delta) {
     const A = CONFIG.playtest.auto, a = this.autoAcc;
     if (!this.sparks.paused) {
-      a.slot += delta / this.sparks.cfg.spawnEveryMs;
-      while (a.slot >= 1) {
-        a.slot -= 1;
-        a.pts += A.scorePerSlot;   // в шкале — целые очки, дробь копится
-        const whole = Math.floor(a.pts);
-        a.pts -= whole;
-        this.score += whole;
-        a.perfect += A.perfectRate;
-        if (a.perfect >= 1) { a.perfect -= 1; this.ultCard?.addCharge(); this.gearPerfectHeal(); }
-      }
+      const got = combat.autoSlots(a, delta, this.sparks.cfg.spawnEveryMs);
+      this.score += got.score;
+      for (let i = 0; i < got.perfects; i++) { this.ultCard?.addCharge(); this.gearPerfectHeal(); }
     }
     if (this.ultCard?.ready && time >= a.ultAt) {
       a.ultAt = time + A.ultRetryMs;
@@ -753,26 +605,20 @@ export class BattleScene extends Phaser.Scene {
     this.sparks.tryHit(p.worldX, p.worldY, this.time.now);
   }
 
-  comboMult() {
-    const s = CONFIG.sparks;
-    return Math.min(s.comboMax, 1 + s.comboStep * Math.max(0, this.streak - 1));
-  }
+  comboMult() { return combat.comboMult(this.streak); }
 
   onSparkResult(result, x, y, dtMs, timeout, spark, side) {
     if (spark?.kind === 'heal') { this.onClutchSpark(result, x, y); return; }
     this.stats[result]++;
-    const s = CONFIG.sparks;
     if (!(result === 'miss' && timeout)) sfx.play(`spark_${result}`);
     if (result === 'miss') {
       this.streak = 0;
       if (!timeout) this.floatText(x, y - 56, side === 'early' ? CONFIG.text.early : CONFIG.text.late, '#fff6dc', 32);   // подсказка, в какую сторону промах
     } else {
-      const m0 = this.comboMult();
-      this.streak++;
-      if (this.comboMult() > m0) sfx.play('combo_up', { delay: 90 });
-      const r = s[result];
+      const { r, streak, comboUp, gained } = combat.sparkHit(result, this.streak);
+      this.streak = streak;
+      if (comboUp) sfx.play('combo_up', { delay: 90 });
       this.hints.done('spark');
-      const gained = Math.round(r.score * this.comboMult());
       this.score += gained;
       const isP = result === 'perfect';
       if (isP) { this.ultCard?.addCharge(); this.gearPerfectHeal(); this.hints.offer('luck'); }
