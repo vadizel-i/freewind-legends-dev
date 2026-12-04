@@ -84,7 +84,14 @@ export function play(id, opts = {}) {
 export function fadeOut(snd, s, ms = 300) {
   if (!snd?.manager) return;
   if (!s?.tweens) { snd.stop(); return; }
-  s.tweens.add({ targets: snd, volume: 0, duration: ms, ease: 'Sine.In', onComplete: () => snd.manager && snd.stop() });
+  // Твиним прокси, а не snd.volume: звук может завершиться и уничтожиться посреди затухания (сеттер volume у
+  // уничтоженного звука падает на null), поэтому громкость ставим только пока он жив.
+  const k = { v: snd.volume };
+  s.tweens.add({
+    targets: k, v: 0, duration: ms, ease: 'Sine.In',
+    onUpdate: () => { if (snd.manager) snd.volume = k.v; },
+    onComplete: () => snd.manager && snd.stop(),
+  });
 }
 
 // Тяжёлый шаг юнита: не чаще stepGapMs на юнита, тише (v у step_heavy)
