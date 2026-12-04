@@ -10,10 +10,33 @@ import { scriptFor, partyFor } from './script.js';
 // Деревянный посох — награда сундука похода 1, ульта открывается за стража в походе 3.
 const KEY = () => CONFIG.meta.saveKey;
 
+// Версия формата сейва. Меняешь поля STATE — подними VERSION и добавь migrate[старая] → следующая:
+// сейв тестера доезжает по цепочке и не сбрасывается. Новые поля с значением по умолчанию миграции не требуют
+// (load() подмешивает fresh()); миграция нужна для переименования, смены формата и пересчёта значений.
+// До v3 версия лежала в поле `v` (v: 2) — первая миграция переносит её в `version`.
+const VERSION = 3;
+const migrate = {
+  2: (s) => { const { v, ...rest } = s; return { ...rest, version: 3 }; },
+};
+
+// Сейв любой известной версии → форма текущей; null — версия неизвестна (новее кода или битая): играем с нуля
+function upgrade(s) {
+  if (!s || typeof s !== 'object') return null;
+  let ver = s.version ?? s.v;
+  if (!Number.isInteger(ver) || ver > VERSION) return null;
+  while (ver < VERSION) {
+    const step = migrate[ver];
+    if (!step) return null;
+    s = step(s);
+    ver++;
+  }
+  return s;
+}
+
 function fresh() {
   const equipped = { weapon: null, necklace: null, costume: null };
   return {
-    v: 2,
+    version: VERSION,
     gold: CONFIG.meta.startGold,
     levels: Object.fromEntries(Object.keys(CONFIG.heroes).map((id) => [id, 1])),
     party: partyFor(1),
@@ -35,8 +58,8 @@ function load() {
   try {
     const raw = localStorage.getItem(KEY());
     if (!raw) return base;
-    const s = JSON.parse(raw);
-    if (s?.v !== base.v) return base;
+    const s = upgrade(JSON.parse(raw));
+    if (!s) return base;
     const st = { ...base, ...s, levels: { ...base.levels, ...s.levels }, equipped: { ...base.equipped, ...s.equipped } };
     st.party = partyFor(st.run);   // отряд — всегда по номеру похода
     applyLook(st.look);
