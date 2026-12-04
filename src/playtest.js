@@ -24,7 +24,7 @@ export const SESSION_ID = 's_' + rid();   // новый запуск игры = 
 
 // ---------- журнал ----------
 let events = [];
-try { const a = JSON.parse(lsGet(K_EVENTS) || '[]'); if (Array.isArray(a)) events = a; } catch { events = []; }
+try { const a = JSON.parse(lsGet(K_EVENTS) || '[]'); if (Array.isArray(a)) events = a; } catch { events = []; }   // битый журнал — начинаем с пустого
 // Запись в localStorage — JSON всего журнала (до maxEvents), синхронно. В бою (run_start → run_end) не пишем,
 // чтобы не ронять кадр на тапе; сброс на run_end, pagehide и уходе вкладки в фон. Вне боя — с задержкой.
 let flushTimer = 0, inRun = false;
@@ -73,7 +73,7 @@ function sendRunEnd(e) {
     // text/plain + no-cors: без предзапроса CORS; ответ не читаем; без сети — тихо
     fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ player: PLAYER_ID, session: e.s, mode: e.m, look: e.l, t: e.t, ...e.d }) }).catch(() => {});
-  } catch { /* ничего */ }
+  } catch { /* fetch бросает синхронно на невалидном sheetUrl; аналитика не должна ломать игру */ }
 }
 
 // ---------- сводка ----------
@@ -125,7 +125,7 @@ export function statsJson() {
 // Буфер → если недоступен, окно с текстом для ручного копирования
 export async function copyStats() {
   const text = statsJson();
-  try { await navigator.clipboard.writeText(text); return toast('Stats copied'); } catch { /* запасной путь */ }
+  try { await navigator.clipboard.writeText(text); return toast('Stats copied'); } catch { /* Clipboard API запрещён (http, iframe, отказ) — запасной путь */ }
   try {
     const ta = document.createElement('textarea');
     ta.value = text; ta.style.cssText = 'position:fixed;left:-999px;top:0;';
@@ -133,7 +133,7 @@ export async function copyStats() {
     const ok = document.execCommand('copy');
     ta.remove();
     if (ok) return toast('Stats copied');
-  } catch { /* дальше окно */ }
+  } catch { /* execCommand недоступен — последний путь: окно с текстом */ }
   showText(text);
 }
 

@@ -100,6 +100,8 @@ async function open(query, ready = 'GAME.scene.getScenes(true).some((s) => s.sce
   await until(`(() => { try { if (window.game?.scene) window.GAME = window.game;   // до старта игры window.game — это <div id=game>
      return ${ready}; } catch { return false; } })()`, `загрузка ${query}`, 60000);
   await sleep(800);
+  const zoomErr = await ev('window.cameraZoomErrors?.() ?? []');   // патч CameraManager (src/viewPatches.js): zoom всех камер = k
+  if (zoomErr.length) await fail(`патч камер: ${zoomErr.join('; ')}`);
 }
 
 await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');

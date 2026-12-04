@@ -217,7 +217,7 @@ export class LabPanel {
     const text = JSON.stringify({ rig: { [tex]: CONFIG.rig[tex] } }, null, 2);
     this.out.value = text;
     try { await navigator.clipboard.writeText(text); this.flashNote('Rig скопирован'); }
-    catch { this.out.select(); this.flashNote('Буфер недоступен — скопируй из поля'); }
+    catch { /* буфер запрещён (http, отказ) — текст уже в поле */ this.out.select(); this.flashNote('Буфер недоступен — скопируй из поля'); }
   }
 
   // JSON ветки config.formation (+ рост героев из sprites) в буфер и в поле.
@@ -230,7 +230,7 @@ export class LabPanel {
     const text = JSON.stringify({ formation: CONFIG.formation, sprites: heights }, null, 2);
     this.out.value = text;
     try { await navigator.clipboard.writeText(text); this.flashNote('Formation скопирован'); }
-    catch { this.out.select(); this.flashNote('Буфер недоступен — скопируй из поля'); }
+    catch { /* буфер запрещён (http, отказ) — текст уже в поле */ this.out.select(); this.flashNote('Буфер недоступен — скопируй из поля'); }
   }
 
   // Ползунки для всех чисел ветки config (один уровень вложенности), цвета пропускаются.
@@ -271,7 +271,7 @@ export class LabPanel {
       await navigator.clipboard.writeText(text);
       this.out.placeholder = '';
       this.flashNote('Скопировано в буфер');
-    } catch {
+    } catch {   // буфер запрещён (http, отказ) — текст уже в поле
       this.out.select();
       this.flashNote('Буфер недоступен — скопируй из поля');
     }

@@ -542,7 +542,7 @@ export class BattleScene extends Phaser.Scene {
         durationMs: ab.durationMs, tickMs: ab.tickMs, hitHalfW: ab.hitHalfW, gold: bonus,
         onTick: (x, half) => {
           if (this.state !== 'fight') return;
-          for (const e of this.aliveEnemies()) if (Math.abs(e.x - x) <= half) e.damage(dmg(ab.damage), { from: hero });
+          for (const e of this.aliveEnemies()) if (e.alive && Math.abs(e.x - x) <= half) e.damage(dmg(ab.damage), { from: hero });
         },
       });
       targets = onField.length;

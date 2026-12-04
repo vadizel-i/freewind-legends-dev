@@ -64,7 +64,7 @@ function load() {
     st.party = partyFor(st.run);   // отряд — всегда по номеру похода
     applyLook(st.look);
     return st;
-  } catch { return base; }
+  } catch { return base; }   // битый JSON / нет localStorage / ошибка миграции — чистый сейв вместо падения на старте
 }
 
 // Облик лидера читают Unit, риг и портреты через config.leader.look — держим его равным STATE.look

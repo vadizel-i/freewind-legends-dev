@@ -3,7 +3,8 @@ import { DEBUG } from './analytics.js';
 import { recordError } from './playtest.js';
 import { initDebugTools } from './debugTools.js';
 import { gameHeightFor } from './battle/layout.js';
-import { viewSizeFor, resizeGame, installViewPatches, VIEW } from './view.js';
+import { viewSizeFor, resizeGame, VIEW } from './view.js';
+import { installViewPatches, cameraZoomErrors } from './viewPatches.js';
 import { BootScene } from './scenes/BootScene.js';
 import { BattleScene } from './scenes/BattleScene.js';
 import { LabScene } from './scenes/LabScene.js';
@@ -51,5 +52,5 @@ const hookGL = () => {
 };
 if (game.canvas) hookGL(); else game.events.once('boot', hookGL);
 
-if (DEBUG || LAB) { window.game = game; window.VIEW = VIEW; }
+if (DEBUG || LAB) { window.game = game; window.VIEW = VIEW; window.cameraZoomErrors = () => cameraZoomErrors(game); }
 if (DEBUG) initDebugTools(game);

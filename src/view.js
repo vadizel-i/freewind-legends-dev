@@ -106,19 +106,3 @@ export function camZoom(cam) {
     set zoom(z) { cam.zoomMul = z; cam.zoom = VIEW.k * z; },
   };
 }
-
-// Один раз до создания игры: патчи CameraManager (zoom k на всех камерах) и Shake (амплитуда в логических px).
-export function installViewPatches() {
-  const CM = Phaser.Cameras.Scene2D.CameraManager.prototype;
-  const add = CM.add, onResize = CM.onResize;
-  CM.add = function (...a) { const cam = add.apply(this, a); fitCamera(cam); return cam; };
-  CM.onResize = function (...a) { onResize.apply(this, a); this.cameras.forEach(fitCamera); };
-  // Shake: смещение = intensity × ширина игры (720·k) × zoom (k) в единицах мира → делим на k², чтобы было как при k = 1
-  const Shake = Phaser.Cameras.Scene2D.Effects.Shake.prototype, start = Shake.start;
-  Shake.start = function (d, i, ...a) {
-    const kk = VIEW.k * VIEW.k;
-    if (typeof i === 'number') i /= kk;
-    else if (i) i = { x: i.x / kk, y: i.y / kk };
-    return start.call(this, d, i, ...a);
-  };
-}
