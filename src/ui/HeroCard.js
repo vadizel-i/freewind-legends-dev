@@ -4,7 +4,21 @@ import { css, bakeK, logicalSize } from '../battle/textures.js';
 import { STATE } from '../state.js';
 
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
-let cardUid = 0;
+
+// Ключи текстур карточек — по слоту в сцене (card_*_0, _1 …), не глобальный счётчик: новый бой перезапекает те же ключи.
+// На shutdown сцены все запечённые текстуры карточек удаляются (iOS Safari: утечка ~17 текстур за бой роняла вкладку).
+function cardSlot(scene) {
+  if (!scene.__cardKeys) {
+    scene.__cardKeys = new Set();
+    scene.__cardN = 0;
+    scene.events.once('shutdown', () => {
+      for (const k of scene.__cardKeys) if (scene.textures.exists(k)) scene.textures.remove(k);
+      scene.__cardKeys = null;
+    });
+  }
+  return scene.__cardN++;
+}
+const own = (scene, key) => scene.__cardKeys?.add(key);
 
 // Карточки боя v2 (docs/battle_cards_concept.png, card_states_concept.png). Лежат прямо на сцене, без панели.
 // Числа — config.ui.card. Статичное (портрет, фон, плашка, рамки, пилюля) запекается в текстуры:
@@ -19,6 +33,7 @@ function bake(scene, key, w, h, draw) {
   g.translateCanvas(w / 2, h / 2);
   draw(g);
   if (scene.textures.exists(key)) scene.textures.remove(key);
+  own(scene, key);
   g.generateTexture(key, W * B, H * B);
   g.destroy();
   if (B > 1) logicalSize(scene.textures.get(key), W, H);
@@ -30,6 +45,7 @@ function bakeCanvas(scene, key, w, h, draw) {
   const C = CONFIG.ui.card, k = C.bake, pad = 10;
   const W = Math.ceil((w + pad * 2) * k), H = Math.ceil((h + pad * 2) * k);
   if (scene.textures.exists(key)) scene.textures.remove(key);
+  own(scene, key);
   const tex = scene.textures.createCanvas(key, W, H);
   const ctx = tex.getContext();
   const rr = () => { ctx.beginPath(); ctx.roundRect(pad * k, pad * k, w * k, h * k, C.r * (w / C.w) * k); };
@@ -51,7 +67,7 @@ class CardBase {
     this.zone = scene.add.zone(0, 0, 10, 10).setInteractive().setDepth(9001);
     this.zone.on('pointerdown', () => this.press());
     this.pulse = null;
-    this.uid = cardUid++;
+    this.uid = cardSlot(scene);
   }
 
   get fam() { return CONFIG.colors.fam[this.famName]; }

@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
 import { DEBUG } from './analytics.js';
+import { recordError } from './playtest.js';
 import { initDebugTools } from './debugTools.js';
 import { gameHeightFor } from './battle/layout.js';
 import { viewSizeFor, resizeGame, installViewPatches, VIEW } from './view.js';
@@ -40,6 +41,15 @@ window.addEventListener('resize', () => {
     resizeGame(game, true);   // k тоже пересчитывается (поворот, другой экран)
   }, CONFIG.layout.resizeDebounceMs);
 });
+
+// Потеря WebGL-контекста (iOS при нехватке памяти) — в журнал событий; стек — откуда пришло событие
+const hookGL = () => {
+  game.canvas.addEventListener('webglcontextlost', (e) => recordError('webgl_lost', {
+    msg: e.statusMessage || 'webglcontextlost', stack: new Error('webglcontextlost').stack, textures: Object.keys(game.textures.list).length,
+  }));
+  game.canvas.addEventListener('webglcontextrestored', () => recordError('webgl_restored', { msg: 'webglcontextrestored' }));
+};
+if (game.canvas) hookGL(); else game.events.once('boot', hookGL);
 
 if (DEBUG || LAB) { window.game = game; window.VIEW = VIEW; }
 if (DEBUG) initDebugTools(game);

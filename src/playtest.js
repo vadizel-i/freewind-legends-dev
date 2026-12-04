@@ -46,6 +46,25 @@ export function record(name, data, look) {
   if (!inRun && !flushTimer) flushTimer = setTimeout(flush, 600);
 }
 
+// ---------- ошибки в журнал (Copy stats) ----------
+// js_error / js_rejection / webgl_lost пишутся сразу на диск (вкладка может упасть следом, особенно iOS Safari).
+// Не больше 20 за сессию, стек — до 1500 символов.
+let errCount = 0;
+export function recordError(name, data) {
+  if (++errCount > 20) return;
+  if (data.stack) data.stack = String(data.stack).slice(0, 1500);
+  record(name, data);
+  flush();
+}
+addEventListener('error', (e) => {
+  if (e.target && e.target !== window) return;   // ошибки загрузки ресурсов не всплывают как ошибки скрипта
+  recordError('js_error', { msg: String(e.message ?? e.error), src: e.filename ?? '', line: e.lineno ?? 0, col: e.colno ?? 0, stack: e.error?.stack ?? '' });
+});
+addEventListener('unhandledrejection', (e) => {
+  const r = e.reason;
+  recordError('js_rejection', { msg: String(r?.message ?? r), stack: r?.stack ?? '' });
+});
+
 // ---------- Google Sheet через Apps Script (config.playtest.sheetUrl) ----------
 function sendRunEnd(e) {
   const url = P().sheetUrl;
@@ -93,6 +112,7 @@ export function summary() {
     totalSeconds: sessionSec.reduce((a, b) => a + b, 0),
     ultUses: ev.filter((e) => e.n === 'ability_cast' && String(e.d?.ability).startsWith('starfall')).length,
     abandonedAtRun: open ? open.d?.run ?? null : null,
+    errors: ev.filter((e) => e.n === 'js_error' || e.n === 'js_rejection' || e.n === 'webgl_lost').length,   // подробности — в events
     lastEventAt: last ? new Date(last.t).toISOString() : null,
   };
 }
