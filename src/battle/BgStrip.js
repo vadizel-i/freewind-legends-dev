@@ -17,6 +17,7 @@ export class BgStrip {
     this.alpha = 1;
     const N = 4;
     this.imgs = Array.from({ length: N }, (_, k) => scene.add.image(0, 0, this.def.key).setOrigin(0, 0).setDepth(depth + k * 0.01));
+    if (this.def.tint != null) this.imgs.forEach((im) => im.setTint(this.def.tint));   // закатный тон кодом
     this.seams = [];
     if (this.mode === 'blend' && !this.def.static) {
       const seamKey = ensureSeamTexture(scene, this.def.key);

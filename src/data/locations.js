@@ -9,6 +9,10 @@ export const locations = {
     forest_1: { key: 'bg_forest_1', file: 'assets/bg_forest_1.jpg', pathY: [0.67, 0.81], floorY: [0.635, 0.895], focusX: 0.5 },
     forest_2: { key: 'bg_forest_2', file: 'assets/bg_forest_2.jpg', pathY: [0.67, 0.81], floorY: [0.635, 0.895], focusX: 0.5 },
     forest_3: { key: 'bg_forest_3', file: 'assets/bg_forest_3.jpg', pathY: [0.67, 0.81], floorY: [0.635, 0.895], focusX: 0.5, static: true },
+    // Закатные варианты для редкого похода (05.12): та же картинка (текстура одна), тон кодом (tint множится на пиксели),
+    // живые эффекты берутся у ambient-фона. forest_3 остаётся только ареной босса.
+    forest_1_dusk: { key: 'bg_forest_1', file: 'assets/bg_forest_1.jpg', pathY: [0.67, 0.81], floorY: [0.635, 0.895], focusX: 0.5, tint: 0xffc89a, ambient: 'forest_1' },
+    forest_2_dusk: { key: 'bg_forest_2', file: 'assets/bg_forest_2.jpg', pathY: [0.67, 0.81], floorY: [0.635, 0.895], focusX: 0.5, tint: 0xffb98a, ambient: 'forest_2' },
   },
   stage: {
     background: 'forest_1',  // фон в начале боя (дальше по config.run)
@@ -108,7 +112,8 @@ export const locations = {
   get waves() { return this.waveSets[3]; },   // только для ?lab; в бою — config.script[N].waves
   // Маршрут по типу похода (BattleScene): какой фон на каких волнах, музыка боя, босс в конце.
   // Сегмент босса играется, только если в config.enemies есть запись enemy (guardian — древесный страж).
-  // Редкий поход целиком на закатном bg_forest_3 (арена, фон стоит на месте), музыка boss с первой волны.
+  // Редкий поход: волны 1–2 на закатном forest_1, волна 3 — закатный forest_2 (фон едет на марше), босс — арена
+  // forest_3 (стоит на месте); музыка boss с первой волны.
   // обычный поход без стража: босс — только редкий (SPEC §14, поход 3).
   routes: {
     normal: {
@@ -121,7 +126,8 @@ export const locations = {
     rare: {
       music: 'boss',
       segments: [
-        { waves: [0, 1, 2], bg: 'forest_3' },
+        { waves: [0, 1], bg: 'forest_1_dusk' },
+        { waves: [2], bg: 'forest_2_dusk' },
         { boss: true, enemy: 'guardian', bg: 'forest_3' },
       ],
     },

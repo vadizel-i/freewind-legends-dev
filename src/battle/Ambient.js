@@ -14,7 +14,7 @@ export class Ambient {
     this.scene = scene;
     this.strip = strip;
     this.cfg = CONFIG.stage.ambient;
-    this.def = this.cfg?.enabled ? this.cfg[strip.bgId] : null;
+    this.def = this.cfg?.enabled ? this.cfg[strip.def.ambient ?? strip.bgId] : null;
     if (this.def && this.def.enabled === false) this.def = null;
     this.slots = new Map();   // idx копии → слот
     this.free = [];

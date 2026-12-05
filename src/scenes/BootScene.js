@@ -54,7 +54,9 @@ export class BootScene extends Phaser.Scene {
     }
     this.load.image('bg_camp', 'assets/bg_camp.jpg');
     this.load.image('ui_socket', 'assets/ui_socket.png');   // гнездо кнопки снаряжения в лагере
-    for (const bg of Object.values(CONFIG.backgrounds)) this.load.image(bg.key, bg.file);
+    for (const key of new Set(Object.values(CONFIG.backgrounds).map((b) => b.key))) {   // закатные варианты делят текстуру с основным фоном
+      this.load.image(key, Object.values(CONFIG.backgrounds).find((b) => b.key === key).file);
+    }
     preloadMusic(this);
     preloadSfx(this);
   }
