@@ -161,12 +161,33 @@ def bbox_of(alpha, pad=3):
     return (max(0, xs.min() - pad), max(0, ys.min() - pad), xs.max() + 1 + pad, ys.max() + 1 + pad)
 
 
+def write_rig_file(a, cfg, pn, meas, tbox, size):
+    """src/data/rig/<hero>.js: только замеры; роли, слои, idle и пружины архетипа добавляет buildRig (archetypes.js)."""
+    tw, th = meas['torso_size']
+    m = dict(
+        torso=dict(texture=pn('torso'), foot=meas['foot'], hip=meas['hip'], size=[tw, th]),
+        width=meas['width_tex'],
+        ref=dict(texture=f'{a.hero}_pose', foot=[round(meas['pose_foot'][0] / size[0], 4), round(meas['pose_foot'][1] / size[1], 4)]),
+        parts={k: dict(texture=pn(k), pivot=meas[k]['pivot'], attach=meas[k]['attach']) for k in ('armf', 'armb', 'legl', 'legr')},
+    )
+    os.makedirs(a.rig_out, exist_ok=True)
+    path = os.path.join(a.rig_out, f'{a.hero}.js')
+    with open(path, 'w', encoding='utf-8') as f:
+        nl = chr(10)
+        f.write(f"// Сгенерировано: python tools/cut_hero.py {a.hero} --archetype {a.archetype}. Не править руками — перезапустить команду.{nl}")
+        f.write(f"import {{ buildRig }} from '../archetypes.js';{nl}{nl}")
+        f.write(f"export default buildRig('{a.archetype}', {json.dumps(m, ensure_ascii=False, indent=2)});{nl}")
+    print('rig →', path)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('hero')
     ap.add_argument('--out', default='assets')
     ap.add_argument('--debug', default=None)
     ap.add_argument('--in', dest='src', default='art_in')
+    ap.add_argument('--archetype', default=None, help='пресет из src/data/archetypes.js: пишет <rig-out>/<hero>.js')
+    ap.add_argument('--rig-out', default='src/data/rig')
     a = ap.parse_args()
     cfg = HEROES[a.hero]
     S = cfg['S']
@@ -376,9 +397,14 @@ def main():
     if braid:
         meas['braid'] = dict(pivot=to_tex(bbox_b, bpiv), attach=to_tex(tbox, bpiv), size=bsmall.size)
     meas['torso_box'] = tbox
+    pxs = np.nonzero((pa > 128).any(axis=0))[0]
+    meas['width_tex'] = round((pxs.max() - pxs.min() + 1) * S, 1)   # ширина силуэта pose: для тени и строя
     meas['armf_box'] = boxes['armf'][0]
     meas.update(out)
     print(json.dumps(meas, ensure_ascii=False, indent=1, default=lambda o: o.tolist() if hasattr(o, 'tolist') else str(o)))
+
+    if a.archetype:
+        write_rig_file(a, cfg, pn, meas, tbox, P.size)
 
     if a.debug:
         os.makedirs(a.debug, exist_ok=True)
