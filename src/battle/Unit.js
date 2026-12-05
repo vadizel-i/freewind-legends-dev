@@ -96,7 +96,8 @@ export class Unit {
       this.handFront = scene.add.image(0, 0, wcfg.hand.texture);
     }
     const wl = this.weapon ? [this.weapon, this.wHaze, this.wWhite] : [];
-    const back = wcfg?.depth === 'back';
+    // weaponUnder: оружие всегда между торсом и рукой-держателем (rig.gripC), depth: 'back' не действует
+    const back = wcfg?.depth === 'back' && !this.rigCfg?.weaponUnder;
     const hb = this.handBack ? [this.handBack] : [];
     const hf = this.handFront ? [this.handFront] : [];
     this.rig = this.rigCfg ? new Rig(scene, this, this.rigCfg) : null;
@@ -212,8 +213,8 @@ export class Unit {
     for (const im of this.weaponLayers) im.setVisible(this.armed);
     this.handBack?.setVisible(this.armed);
     this.handFront?.setVisible(this.armed);
-    // Без посоха — рука без отверстия под древко (cfg.alt.bare), с посохом — обычная
-    this.rig?.swap('armFront', this.armed ? null : 'bare');
+    // Без посоха — рука без отверстия под древко (cfg.alt.bare), с посохом — обычная. weaponUnder: рука одна и та же
+    if (!this.rig?.under) this.rig?.swap('armFront', this.armed ? null : 'bare');
     if (!w) { this.weaponKey = null; this.weaponRig = null; return; }
     this.weaponKey = key;
     this.weaponRig = w.rig;

@@ -10,6 +10,7 @@ import { CONFIG } from '../config.js';
 // alt — запасные картинки части ({ имя: { texture, pivot, hold, grip, angle, attach, scale } }), swap(role, имя)
 // подменяет (рука на выпаде, вариант плаща). gear — шмотки лидера (плащ костюма, ожерелье), setGear показывает их.
 // grip (у части с hold) / crop — обрезка по строкам текстуры: пальцы поверх древка; торс без подола.
+// cfg.weaponUnder — новый режим (ART_RULES §3): рука-держатель целиком над оружием, grip и alt.bare не нужны.
 // Части с пружиной (config.anim.rig.spring[role]) догоняют цель с запаздыванием и затуханием; подшаги не длиннее
 // anim.springMaxStep, поэтому на телефоне при 20 fps ничего не болтается.
 
@@ -51,6 +52,10 @@ export class Rig {
       const white = scene.add.image(0, 0, key).setTintFill(0xffffff).setAlpha(0);
       return [main, haze, white];
     };
+    // weaponUnder (ART_RULES §3, новые герои): кулак без дырки — рука-держатель целиком лежит над оружием (своим слоем
+    // gripC), оружие под ней и над торсом. Без grip и alt.bare: одна и та же рука с оружием и без.
+    this.under = !!cfg.weaponUnder;
+    this.overImgs = [];
     for (const p of all) {
       const [main, haze, white] = triple(p.texture);
       // Точка вращения (pivot — px части; при отражении по X зеркалим и её)
@@ -61,12 +66,16 @@ export class Rig {
       if (p.gear === 'necklace') part.alt = G.necklace;
       if (p.hold) this.holder = part;
       this.parts.push(part);
+      if (this.under && p.hold) { part.over = true; this.overImgs.push(...part.imgs); continue; }
       entries.push({ role: p.role, depth: p.depth ?? 0, imgs: part.imgs });
     }
     // Пальцы кулака-держателя поверх оружия (grip — полоса строк текстуры руки): древко проходит сквозь хват.
     // Отдельный Container с тем же преобразованием, что у сборки; Unit кладёт его над слоем оружия.
+    // В режиме weaponUnder в нём не копия-полоска, а сама рука-держатель.
     this.gripC = null;
-    if (this.holder?.cfg.grip) {
+    if (this.overImgs.length) {
+      this.gripC = scene.add.container(0, 0, this.overImgs);
+    } else if (this.holder?.cfg.grip) {
       const imgs = triple(this.holder.cfg.texture);
       this.grip = { main: imgs[0], haze: imgs[1], white: imgs[2], imgs };
       this.gripC = scene.add.container(0, 0, imgs);
@@ -95,7 +104,7 @@ export class Rig {
   // Рука поверх торса на время действия (удар кулаком: кулак летит вперёд мимо груди); off — порядок по depth конфига
   setFront(role, on) {
     const part = this.parts.find((p) => p.cfg.role === role);
-    if (!part || !this.c.scene) return;
+    if (!part || part.over || !this.c.scene) return;   // рука над оружием (weaponUnder) и так поверх всего
     if (part.keepFront) on = true;   // постоянно поверх торса (alt.front): голая рука иначе уходит под тело
     if (!!part.front === on) return;
     part.front = on;
