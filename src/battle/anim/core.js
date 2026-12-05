@@ -337,7 +337,7 @@ function rigIdleInto(u, mode, out) {
 
 // ---------- Ближняя атака (воин) ----------
 
-// Смазанный след кулака [ПРЕДЛОЖЕНИЕ]: два мягких штриха от точки замаха к точке контакта, гаснут за smearMs
+// Смазанный след кулака: два мягких штриха от точки замаха к точке контакта, гаснут за smearMs
 export function smear(s, from, to, depthY, c) {
   const g = s.add.graphics().setDepth(depthY + 8);
   const ADD = Phaser.BlendModes.ADD;

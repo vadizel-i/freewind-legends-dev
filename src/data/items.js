@@ -3,7 +3,7 @@
 export const items = {
   // Шмотки лидера (SPEC §5). Ключ = значение слота в state.equipped / config.leader (weapon — ключ
   // config.weapons, costume — 'cloak' | 'mantle', necklace — 'restore'). icon — текстура значка в карточке,
-  // desc — что даёт (одна строка в карточке сундука). Эффекты в бою [ПРЕДЛОЖЕНИЕ] числа:
+  // desc — что даёт (одна строка в карточке сундука). Числа эффектов в бою:
   // partyHpMul — HP всего отряда; regen — доля maxHp каждому живому герою раз в tickMs (тихо, без цифр);
   // perfectHeal — доля maxHp всему отряду за каждый Perfect. Скилл оружия — config.weapons, ульта мантии — ult.mantleMul.
   items: {
@@ -23,7 +23,7 @@ export const items = {
   // Сундуки (src/ui/Chest.js; пока только данные и ?lab). closed/open — текстуры; оба кадра выравниваются по центру
   // нижнего края непрозрачной части. openScale — масштаб открытого кадра к закрытому: кадрированы по-разному
   // (открытый выше из-за крышки), замер по ширине короба у низа. closed: null или нет файла — сундук сразу
-  // открытый под вспышкой. fam — свет из палитры семей, по цвету арта; power — сила открытия [ПРЕДЛОЖЕНИЕ].
+  // открытый под вспышкой. fam — свет из палитры семей, по цвету арта; power — сила открытия.
   chests: {
     height: 0.2,   // высота закрытого кадра, доля полосы сцены
     common:    { closed: 'chest_common_closed',    open: 'chest_common_open',    openScale: 1.15, fam: 'honey',     power: 1 },
@@ -31,7 +31,7 @@ export const items = {
     legendary: { closed: 'chest_legendary_closed', open: 'chest_legendary_open', openScale: 0.99, fam: 'rosewood',  power: 1.6 },
   },
   // Оружие лидера. rig — поправки к sprites.aren.weapon под эту текстуру (pivot — доли, tip — px текстуры).
-  // skill — способность карточки лидера (тип = функция в BattleScene.castAbility). [ПРЕДЛОЖЕНИЕ] числа.
+  // skill — способность карточки лидера (тип = функция в BattleScene.castAbility).
   weapons: {
     // «Залп листьев»: 3 листа веером с задержкой staggerMs, дугой в самую плотную группу; каждый бьёт по площади radius.
     staff_wood: {
@@ -42,7 +42,7 @@ export const items = {
     // (в полосе hitHalfW px от оси) раз в tickMs.
     staff_wind: {
       texture: 'staff_wind', rig: { pivot: { x: 0.514, y: 0.373 }, tip: { x: 72, y: 86 } },
-      skill: { type: 'tornado', icon: 'wind', damage: 6, tickMs: 400, durationMs: 2000, hitHalfW: 70, cooldownMs: 8000 },
+      skill: { type: 'tornado', icon: 'wind', damage: 12, tickMs: 400, durationMs: 2000, hitHalfW: 70, cooldownMs: 8000 },
     },
   },
 };

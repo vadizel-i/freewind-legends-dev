@@ -49,7 +49,7 @@ export const anim = {
         armFrontDeg: 6, skew: 0.22, liftPow: 1.6, plantLag: 0.03, bobLag: 0.04, wobbleLag: 0.08, armLag: 0.05, startMs: 340, stopMs: 300,
       },
     },
-    // [ПРЕДЛОЖЕНИЕ] Удар кулаком (лидер без оружия, anim.punch): замах (корпус назад, кулак за корпус, пауза holdMs) →
+    // Удар кулаком (лидер без оружия, anim.punch): замах (корпус назад, кулак за корпус, пауза holdMs) →
     // выпад (задняя нога толкает, пыль) → контакт (hit-stop hitStopMs обоих, кольцо, звёздочки, след кулака) →
     // follow-through (корпус и рука идут дальше) → отдача → оседание. Все тайминги ms, углы °, смещения px мира.
     // Бьёт левая рука без посоха — armFront с alt.bare (арты автора, решение 03.12). Рука не выше плеча (решение 03.12):
@@ -112,7 +112,7 @@ export const anim = {
       // Только для сетки (anim.jelly): насколько растекается низ в приседе и при приземлении
       crouchSpread: 0.16, landSpread: 0.2,
     },
-    // [ПРЕДЛОЖЕНИЕ] Слайм — деформация сетки (src/battle/jelly.js, docs/TASK_rig.md §3).
+    // Слайм — деформация сетки (src/battle/jelly.js, docs/TASK_rig.md §3).
     //   mesh: false — откат на цельный спрайт и твины (если на телефоне просядет FPS).
     //   grid — клеток по ширине/высоте. idle — волна по высоте: amp (доля размера), waveLag — на сколько радиан верх
     //   отстаёт от низа, heightMul — доля сжатия по высоте, swayPx — качание верха вбок, хвост: tailPx, tailRate
@@ -151,7 +151,7 @@ export const anim = {
       // дубиной (armFront) поднята вперёд-вверх до уровня головы, дубина лежит над головой назад; корпус откинут и
       // присел, кулак (armBack) вперёд для равновесия. strike — рука вниз мимо покоя: дубина по дуге через верх
       // вперёд-вниз к цели (пружина руки даёт хлёст), корпус наклонён к цели. Через спину рука уходит под торс и
-      // пропадает, поэтому замах — через перед. [ПРЕДЛОЖЕНИЕ]
+      // пропадает, поэтому замах — через перед.
       rig: {
         windup: { tr: -9, tx: -3, ty: 4, armFront: 120, armBack: 16, legA: -3, legB: 4 },
         strike: { tr: 15, tx: 6, ty: 3, armFront: -35, armBack: -14, legA: 5, legB: -5 },
@@ -169,7 +169,7 @@ export const anim = {
       windupMs: 850, leanDeg: 6, back: 16, crouch: 0.06, chargeSize: 130, chargeAlpha: 0.35, gather: 10, gatherRadius: 130,
       groundRing: 260,
       // Риг (страж): windup — корпус откидывается и приседает, руки разводятся наружу (левая на +, правая на −), под
-      // ядро; beam — на выбросе корпус подаётся вперёд, руки шире; recoil — отдача, руки частично возвращаются. [ПРЕДЛОЖЕНИЕ]
+      // ядро; beam — на выбросе корпус подаётся вперёд, руки шире; recoil — отдача, руки частично возвращаются.
       rig: {
         windup: { tr: -5, tx: -3, ty: 4, armFront: 38, armBack: -38, legA: -2, legB: 2 },
         beam:   { tr: 4, tx: 3, ty: 0, armFront: 52, armBack: -52, legA: 2, legB: -2 },
@@ -186,7 +186,7 @@ export const anim = {
     //   rig — шаги рига (кабан, страж; поверх — config.rig.<юнит>.stomp): корпус поднимается на lift, опорная нога
     //   стоит на земле (отклонена назад на plantBack × legDeg), шагающая идёт вперёд на legDeg и выше на legLift px;
     //   руки (arms: [в фазе ноги A, в противофазе]) качаются ±armDeg за цикл из двух шагов; наклон и переваливание —
-    //   корпусом вокруг бедра (ноги не наклоняются вместе с ним). [ПРЕДЛОЖЕНИЕ]
+    //   корпусом вокруг бедра (ноги не наклоняются вместе с ним).
     stomp: { dist: 60, stepMs: 360, lift: 7, leanDeg: 4, rockDeg: 4, squash: 0.06, dust: 2, settleMs: 180,
       rig: { legDeg: 12, legLift: 8, plantBack: 0.35, armDeg: 8, arms: ['armFront', 'armBack'] } },
     glide: { dist: 90, tiltDeg: 10, rise: 10, stretch: 0.05, trailEveryMs: 90, trailColor: 0xe3edb4, settleMs: 260 },
@@ -196,7 +196,8 @@ export const anim = {
     staffCast: {
       windupMs: 200, backDeg: 35, crouch: 0.06, leanDeg: 3, gather: 7, gatherRadius: 60, glowSize: 46,
       swingMs: 140, swingDeg: 20, overshootDeg: 6, stretch: 0.04, recoilMs: 170, recoil: 8, returnMs: 420,
-      // [ПРЕДЛОЖЕНИЕ] Герой из частей с посохом в кулаке (Aren, Mira, Naia): фазы рук и корпуса (° вперёд +).
+      // Герой из частей с посохом в кулаке: фазы рук и корпуса (° вперёд +). Сейчас у Aren/Mira/Naia перекрыты
+      // ARM_POSES в rig.js (руки 0°); эти числа — запас для будущих героев.
       // windup — рука с посохом назад-вверх, корпус откинут; swing — выброс вперёд; recoil — отдача корпуса.
       // Наклон самого посоха на экране — backDeg/swingDeg выше (поворот руки вычитается). Своя поза персонажа —
       // config.rig.<юнит>.poses.staffCast. flash — вспышка навершия в момент выброса (size, ringSize px).
@@ -226,7 +227,7 @@ export const anim = {
         back:   { tr: -3, legA: -6, legB: 6, armBack: 4, armFront: -6, cape: 14 },
       },
     },
-    // [ПРЕДЛОЖЕНИЕ] Ударная волна щита (скилл Haldor): после рывка щит бьёт в землю. Полуэллипс на полу вперёд от
+    // Ударная волна щита (скилл Haldor): после рывка щит бьёт в землю. Полуэллипс на полу вперёд от
     // щита (медная семья), растёт за growMs (Cubic.Out) до радиуса скилла; по высоте — до всех дорожек + yPad px.
     // lineW — толщина края (px), shadeAlpha — тёмная тень края, fillAlpha — заливка внутри, echo — второй, отстающий край (доля радиуса).
     // По краю: пыль dust штук на каждом из dustAt (доли роста), камешки pebbles (размер pebbleSize, px) с гравитацией.
@@ -236,7 +237,7 @@ export const anim = {
       dust: 5, dustAt: [0.25, 0.5, 0.8], pebbles: 9, pebbleSize: 9, pebbleSpeed: [140, 260], pebbleGravity: 1100,
       cracks: 5, crackLen: 46, cracksMs: 320, crackGlow: 120, shakeMs: 90, shakeIntensity: 0.0025,
     },
-    // [ПРЕДЛОЖЕНИЕ] Водяной сгусток (скилл Naia): крупная сфера (size px, ×2 от обычной капли с ability-масштабом),
+    // Водяной сгусток (скилл Naia): крупная сфера (size px, ×2 от обычной капли с ability-масштабом),
     // летит дугой arcHeight за flightMs, дрожит (wobble — доля размера, wobbleHz) и переливается (бликами inner,
     // крутятся shimmerHz об/с), хвост из капель trail (каждые trailEvery кадров). При попадании — всплеск вверх
     // splashUp капель (скорость splashSpeed, gravity), кольцо, лужа на полу под группой: эллипс puddle × радиус скилла,
@@ -245,7 +246,7 @@ export const anim = {
       size: 44, flightMs: 560, arcHeight: 130, wobble: 0.09, wobbleHz: 7, inner: 3, shimmerHz: 0.8, trail: 18, trailEvery: 1,
       splashUp: 14, splashSpeed: [220, 380], gravity: 950, ringSize: 150, puddle: 1.5, puddleAlpha: 0.5, puddleMs: 1500, dryMs: 500,
     },
-    // [ПРЕДЛОЖЕНИЕ] Мокрый враг: оттенок tint (dusk light, не бирюза — слаймы бирюзовые), капли стекают вниз каждые
+    // Мокрый враг: оттенок tint (dusk light, не бирюза — слаймы бирюзовые), капли стекают вниз каждые
     // dripMs (размер dripSize, px, падают на dripFall px), пузырьки вверх каждые bubbleMs. Анимации покоя тоже медленнее (slow).
     wet: { tint: 0xc9d6f6, dripMs: 140, dripSize: 10, dripFall: [26, 48], bubbleMs: 320, bubbleSize: 9 },
     // Победа: оружие вверх (weaponLift px, наклон weaponDeg), корпус распрямляется, свободная рука вскидывается,
@@ -253,10 +254,10 @@ export const anim = {
     victory: {
       raiseMs: 360, weaponLift: 64, weaponX: 4, weaponDeg: 10, weaponScale: 1.12, hop: 7, hops: 2,
       rig: { tr: -4, armBack: -140, armFront: 95, cape: 10 },
-      // [ПРЕДЛОЖЕНИЕ] Герой с посохом в кулаке: посох вверх рукой (pose), staffDeg — наклон посоха на экране
+      // Герой с посохом в кулаке (сейчас перекрыто ARM_POSES в rig.js): посох вверх рукой (pose), staffDeg — наклон посоха на экране
       staff: { pose: { tr: -4, armFront: 150, armBack: -25, cape: 10, hem: 3 }, staffDeg: -8 },
     },
-    // [ПРЕДЛОЖЕНИЕ] Свечение шмоток лидера за телом (Unit.syncGearGlow): эллипс на высоте y роста, размер size роста
+    // Свечение шмоток лидера за телом (Unit.syncGearGlow): эллипс на высоте y роста, размер size роста
     // (widthMul — ширина к высоте), пульс pulseMs на pulseSize. necklace — зелёная аура, mantle — розово-золотое.
     gear: {
       necklace: { color: 0xa8d870, alpha: 0.45, size: 0.95, widthMul: 0.8, y: 0.5, pulseMs: 2600, pulseSize: 0.08 },
@@ -286,7 +287,7 @@ export const anim = {
     // flashSize (alpha flashAlpha), звёздочками sparkles и эллипсом на полу; slantDeg — наклон падения от вертикали.
     // mantle — «Ветер звёзд»: звёзд × starsMul, перья feathers на звезду по спирали (radius, turns), лучи rays из sky,
     // в конце розово-золотая волна по земле (waveMs), свечение лидера glow (Phaser preFX, WebGL).
-    // Полировка (docs/TASK_ftue.md п.8), все числа [ПРЕДЛОЖЕНИЕ]: charge — замах (магический круг под лидером:
+    // Полировка (docs/TASK_ftue.md п.8), charge — замах (магический круг под лидером:
     // радиус r, кольца ringAlpha, точки dots/руны runes крутятся в разные стороны за spinMs; искры sparks
     // стягиваются к навершию за sparkMs, свечение навершия растёт в tipGrow раз).
     starfall: {
@@ -296,7 +297,7 @@ export const anim = {
       // lines (cream, lineAlpha); с мантией — feathers перьев в полосе и светлая розово-золотая гамма.
       cutin: { inMs: 180, holdMs: 260, outMs: 160, y: 0.34, angleDeg: -9, h: 190, portrait: 172, font: 78, lines: 26, lineAlpha: 0.2, feathers: 8 },
       charge: { r: 92, ringAlpha: 0.75, discAlpha: 0.3, dots: 10, runes: 6, spinMs: 2600, sparks: 12, sparkMs: [260, 380], sparkSize: 18, tipGrow: 1.9 },
-      // [ПРЕДЛОЖЕНИЕ] Лидер из частей: посох над головой, обе руки вверх; поза держится до возврата.
+      // Лидер из частей (сейчас перекрыто ARM_POSES в rig.js): посох над головой, обе руки вверх; поза держится до возврата.
       // staffDeg — наклон посоха на экране (почти вертикально). Своя — config.rig.<юнит>.poses.starfall.
       rig: { pose: { tr: -4, ty: -2, armFront: 165, armBack: 150, cape: 12, hem: 3 }, staffDeg: -6 },
       // Портал в sky над группой (y — доля sky, size px; открывается за openMs, руна крутится за spinMs):

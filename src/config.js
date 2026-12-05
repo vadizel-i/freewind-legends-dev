@@ -1,6 +1,6 @@
 // Весь баланс и контент боя. Логика читает только отсюда (CONFIG).
 // Точка сборки: данные лежат в src/data/*.js, импорты в коде не меняются.
-// Метки: [ПРЕДЛОЖЕНИЕ] — значение/решение по умолчанию от Claude, автор может поменять.
+// Числа утверждены автором (ТД7, 05.12); решения по ним — docs/proposals.md.
 import { heroes } from './data/heroes.js';
 import { enemies } from './data/enemies.js';
 import { items } from './data/items.js';

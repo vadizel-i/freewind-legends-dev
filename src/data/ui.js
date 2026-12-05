@@ -4,7 +4,7 @@ export const ui = {
   // Ширина логическая фиксированная, высота подстраивается под экран от 16:9 до 20:9.
   // kMax — потолок резкости на DPR>1 (src/view.js): канвас 720·k, k = clamp(ширина на экране × DPR / 720, 1, kMax).
   // battle — защита FPS: в бою k ≤ kMax боя; FPS боя ниже minFps (60 − 15%) за windowMs → k боя × step (не ниже 1),
-  // запоминается на устройстве (localStorage fwl_kBattle). UI-сцены остаются резкими. Числа — [ПРЕДЛОЖЕНИЕ].
+  // запоминается на устройстве (localStorage fwl_kBattle). UI-сцены остаются резкими.
   view: {
     width: 720, minAspect: 16 / 9, maxAspect: 20 / 9, kMax: 2,
     battle: { kMax: 2, minFps: 51, warmupMs: 2500, windowMs: 3000, step: 0.75 },
@@ -43,7 +43,8 @@ export const ui = {
       shade: { h: 420, alpha: 0.75 },   // тень ink снизу экрана под карточками
     },
   },
-  // HUD: шкала удачи пока показывает очки за искры. [ПРЕДЛОЖЕНИЕ] luckMax — только для отображения.
+  // HUD: шкала удачи показывает очки за искры. luckMax — очков для полной шкалы: делитель в computeLuck / goldForFill (rewards.js),
+  // поэтому влияет на редкость сундука и золото, а не только на вид.
   hud: {
     luckMax: 40,
     // Плашки поверх сцены: отступ сверху safe-area + topPad; под ними мягкий градиент ink (alpha → 0 на height px)
@@ -115,8 +116,8 @@ export const ui = {
     tapChest: 'Tap!',
     pityIn: 'Rare guaranteed in',   // + число сундуков
     pityPlate: 'Guaranteed!',
-    ultUnlocked: 'Starfall unlocked!',   // [ПРЕДЛОЖЕНИЕ] плашка сценки ульты
-    ultCutin: 'Starfall!',               // [ПРЕДЛОЖЕНИЕ] надпись в кат-ине ульты (anim.starfall.cutin)
+    ultUnlocked: 'Starfall unlocked!',   // плашка сценки ульты
+    ultCutin: 'Starfall!',               // надпись в кат-ине ульты (anim.starfall.cutin)
     equip: 'Equip',
     later: 'Later',
     equipped: 'Equipped',
@@ -139,21 +140,21 @@ export const ui = {
     ult: 'Ult',
     ready: 'READY',
   },
-  // Лагерь (src/scenes/CampScene.js, TASK_meta п.4). [ПРЕДЛОЖЕНИЕ] все числа.
+  // Лагерь (src/scenes/CampScene.js, TASK_meta п.4).
   // Фон bg_camp.jpg (1024×1536) заполняет экран, костёр стоит на fireY × высоты. Низ — деревянная панель
   // (шмотки, ряд героев, Adventure), стек считается от нижнего края. Герои: масштаб = рост по config.formation
   // относительно высоты heroH × H, ряд: x — доля ширины, y — от верха панели вверх (px), k — множитель роста.
   // Апгрейд героя: +meta.levelMul HP и урона за уровень, цена по уровню costs[lv - 1], максимум maxLevel.
   // Экран выбора лидера (src/scenes/LeaderSelectScene.js): карточка cardW×cardH, портрет portrait px, y — центр (доля
-  // высоты), gap — между карточками, btnGap — от низа карточки до центра кнопки Start, dim — затемнение фона лагеря. [ПРЕДЛОЖЕНИЕ]
+  // высоты), gap — между карточками, btnGap — от низа карточки до центра кнопки Start, dim — затемнение фона лагеря.
   leaderSelect: { cardW: 300, cardH: 400, portrait: 236, gap: 24, y: 0.42, btnW: 240, btnGap: 74, dim: 0.62 },
   camp: {
-    // UI2: фон на всю высоту (масштаб H/1536, по центру), тени сверху и снизу ink (alpha → 0 на h px). [ПРЕДЛОЖЕНИЕ] числа — по макету camp_concept v4
+    // UI2: фон на всю высоту (масштаб H/1536, по центру), тени сверху и снизу ink (alpha → 0 на h px). Числа по макету camp_concept v4
     shade: { top: { alpha: 0.55, h: 230 }, bottom: { alpha: 0.7, h: 380 } },
     // Живой огонь (CampScene.buildFire), координаты — доли текстуры bg_camp. Пламя — кроп фона с мягким краем,
     // «дышит» от двух синусов разной частоты (freq, рад/мс): масштаб по y/x и лёгкий наклон (skew, рад). Свечение над костром
     // и эллипс света на земле мерцают тем же шумом (alpha [min, max]). Искры — один эмиттер, одновременно ~1250/gapMs.
-    // Фонари: свечение с собственной фазой, шум lanterns.freq. [ПРЕДЛОЖЕНИЕ] все числа.
+    // Фонари: свечение с собственной фазой, шум lanterns.freq.
     fire: {
       center: [0.5, 0.49], base: 0.53, ground: 0.575,
       crop: { x: [0.41, 0.59], y: [0.4, 0.54] },
@@ -174,7 +175,7 @@ export const ui = {
     plate: { h: 40, gap: 6, r: 14, stroke: 3, nameSize: 24, lvSize: 20, padX: 12, inner: 14, minW: 150 },
     upBtn: { w: 136, h: 50, gap: 8, coin: 34, size: 24, arrow: 26 },
     // Сценка присоединения героя (CampScene.playJoin): выходит из-за палатки (from — точка фона, доли текстуры),
-    // идёт на своё место walkMs, над ним плашка с именем на plaqueMs. [ПРЕДЛОЖЕНИЕ] числа.
+    // идёт на своё место walkMs, над ним плашка с именем на plaqueMs.
     join: { from: [0.22, 0.425], startScale: 0.5, delayMs: 700, walkMs: 1900, plaqueMs: 2300, plaqueY: 230 },
     upgrade: { costs: [30, 50, 80, 120], maxLevel: 5 },
     // Верх (тихая зона TASK_hud) и низ лагеря, логические px (720×1558): плашка золота, заголовок Camp, знак звука;
@@ -183,12 +184,12 @@ export const ui = {
     bag: { x: 100, w: 112, icon: 0.5, dot: 15 },
     button: { w: 420, h: 84, x: 420, bottom: 80, size: 40, labelY: -9, subSize: 19, subY: 24, sub: 'Forest · Expedition' },
   },
-  // Экран снаряжения (src/scenes/GearScene.js, docs/TASK_ui.md п.6, макет gear_concept.png), логические px 720×H. [ПРЕДЛОЖЕНИЕ] числа по макету.
+  // Экран снаряжения (src/scenes/GearScene.js, docs/TASK_ui.md п.6, макет gear_concept.png), логические px 720×H, числа по макету.
   // Низ считается от слотов (slotsY = 0.45 H, но не ниже, чем влезает сетка), лидер стоит над слотами: рост ≤ leaderH × H.
   gear: {
     dim: 0.62, back: 86, leaderH: 0.27, glow: 6.5, slot: 124, slotGap: 62, cardH: 196, cardW: 672, cell: 150, cellGap: 24, cardCell: 152, minCells: 8,
   },
-  // Итоги похода и сундук (src/scenes/ResultScene.js). [ПРЕДЛОЖЕНИЕ] все числа.
+  // Итоги похода и сундук (src/scenes/ResultScene.js).
   // Удача (SPEC §6) = base + typeBonus[тип похода] + meterMax × заполнение шкалы из боя (очки / hud.luckMax),
   // не больше cap. Шкала даёт до meterMax = 50 из максимума 90 — больше трети итога. Редкость сундука —
   // по порогам rarityAt (тип похода задаёт минимум: minRarity). Золото за победу — meta.gold, по шкале.
@@ -205,7 +206,7 @@ export const ui = {
     },
     dupGold: 20,
     // Гарантия (пити-таймер, вернули из бэклога 04.12): после n сундуков подряд без rare+ следующий — минимум minRarity.
-    // [ПРЕДЛОЖЕНИЕ] n = 4. Считаются только сундуки без сценария (походы 5+): сценарные 1–4 счётчик не двигают
+    // n = 4. Считаются только сундуки без сценария (походы 5+): сценарные 1–4 счётчик не двигают
     // (rare+ из них его сбрасывает), так что гарантия не ломает config.script. Счётчик — STATE.pity.
     pity: { n: 4, minRarity: 'rare', plateMs: 1100 },
     // Сундук: низ на chestY × высоты, высота chestH × высоты; taps — тапов до открытия, тряска × shakeMul[i]
@@ -221,9 +222,10 @@ export const ui = {
       rays: 14, rayLen: 420, rayAlpha: 0.4, feathers: 14, starEveryMs: 260,
     },
   },
-  // Выбор похода (src/scenes/ExpeditionScene.js, TASK_meta п.5). [ПРЕДЛОЖЕНИЕ]
+  // Выбор похода (src/scenes/ExpeditionScene.js, TASK_meta п.5).
   // Какие карточки в походе — config.script[N].cards (после сценария — script.after); all — запас, если cards нет.
   // minPower — минимум «силы отряда» (сумма уровней героев отряда) для карточки; недоступная — с замком.
+  // legendary: 6 пока спит — карточки легендарного похода нет ни в all, ни в script.after (запас на будущее).
   // Иллюстрация — кроп фона (bg: ключ config.backgrounds, cropY — доли высоты картинки сверху/снизу).
   expedition: {
     all: ['normal', 'rare'],
@@ -238,7 +240,7 @@ export const ui = {
   },
   // Подсказки первого раза (src/ui/Hint.js, docs/hints_concept.png, TASK_ftue п.6). Вид один на всю игру: три кольца cream
   // расходятся за ringMs, плашка wood с хвостиком, текст cream bold. Экран не затемняется, игра не на паузе.
-  // [ПРЕДЛОЖЕНИЕ] все числа ниже. Флаги — STATE.hints.<id>; тексты ≤ 3 слов.
+  // Флаги — STATE.hints.<id>; тексты ≤ 3 слов.
   // text — текст; from — номер похода (STATE.run), с которого подсказка актуальна (?debug «поход N» гасит флаги тех, что раньше);
   // urgent — срочная: вытесняет несрочную, что висит сейчас; slow — множитель времени искр, пока подсказка висит (только spark); autoMs — гаснет сама и больше не покажется (luck).
   hints: {
@@ -251,11 +253,11 @@ export const ui = {
     chest:   { text: 'Tap to open',      from: 1, r: 110 },
     gear:    { text: 'New gear!',        from: 2, r: 52, side: 'above', edge: 50 },   // над кнопкой снаряжения
     equip:   { text: 'Equip',            from: 2, r: 44 },
-    // gear / go: плашка над кнопкой (edge — от центра кнопки до плашки), кнопки снизу экрана [ПРЕДЛОЖЕНИЕ]
+    // gear / go: плашка над кнопкой (edge — от центра кнопки до плашки), кнопки снизу экрана
     go:      { text: 'Adventure!',       from: 2, r: 70, side: 'above', edge: 50 },
     card:    { text: 'Use skill!',       from: 2, r: 70 },
     heal:    { text: 'Catch the heal!',  from: 2, r: 46, urgent: true },
-    // upgrade: плашка под кнопкой апгрейда лидера, не на герое и не на плашке имени [ПРЕДЛОЖЕНИЕ]
+    // upgrade: плашка под кнопкой апгрейда лидера, не на герое и не на плашке имени
     upgrade: { text: 'Level up',         from: 3, r: 44, side: 'below', edge: 30 },   // под кнопкой лидера: земля, героя не закрывает
     ult:     { text: 'Starfall!',        from: 4, r: 70 },
   },

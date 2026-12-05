@@ -10,7 +10,7 @@ export const heroes = {
   // (config.rig.<облик>.gear). look — облик лидера из looks (SPEC §15: Aren или Mira, только косметика).
   leader: {
     weapon: 'staff_wood', costume: null, necklace: null, look: 'aren', looks: ['aren', 'mira'],
-    // [ПРЕДЛОЖЕНИЕ] Без оружия (новый игрок, поход 1, SPEC §14): ближний боец, идёт к врагу и бьёт кулаком (anim.punch).
+    // Без оружия (новый игрок, поход 1, SPEC §14): ближний боец, идёт к врагу и бьёт кулаком (anim.punch).
     // melee — как у Haldor (reach — зазор силуэтов, moveSpeed px/с, leash — не дальше px от места в строю).
     unarmed: { atk: 8, attackMs: 950, attackAnim: 'punch', melee: { reach: 10, moveSpeed: 300, leash: 90 } },
   },
@@ -22,7 +22,7 @@ export const heroes = {
       // без врагов возвращается в строй.
       melee: { reach: 14, moveSpeed: 320, leash: 80 },   // leash короче — справа больше места врагам
       portrait: { cx: 200, cy: 120, half: 108 },
-      // [ПРЕДЛОЖЕНИЕ] удар щитом: ударная волна по полу на все три дорожки, урон и отброс передней колонки
+      // удар щитом: ударная волна по полу на все три дорожки, урон и отброс передней колонки
       // (передний враг каждой дорожки). reach — передний враг ближней дорожки не дальше reach px от Haldor,
       // иначе скилл не срабатывает. Радиус волны — до переднего врага + waveCols ширин колонки врагов
       // (ширина врага × enemyGrid.colGap); враги получают удар, когда до них доходит край волны.
@@ -41,7 +41,7 @@ export const heroes = {
       name: 'Naia', texture: 'naia',
       hp: 95, atk: 13, attackMs: 1500, range: 9999, attackAnim: 'staffCast', projectile: 'water',
       portrait: { cx: 186, cy: 116, half: 106 },
-      // [ПРЕДЛОЖЕНИЕ] водяной сгусток по самой плотной группе (anim.waterOrb); задетые враги мокрые:
+      // водяной сгусток по самой плотной группе (anim.waterOrb); задетые враги мокрые:
       // wet.ms — сколько, wet.slow — замедление движения и атак (0.3 = на 30% медленнее), вид — anim.wet.
       fam: 'dusk',
       ability: { type: 'splash', icon: 'splash', damage: 22, radius: 150, cooldownMs: 8000, wet: { ms: 2000, slow: 0.3 } },
