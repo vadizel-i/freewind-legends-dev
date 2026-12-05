@@ -1,4 +1,5 @@
 // Спрайты и риг героев/мобов. Часть CONFIG (собирается в src/config.js).
+import generatedRigs from './rig/index.js';
 
 // Фазы героев из pose-арта (Aren, Mira, Naia). Руки в кастах, ульте и победе НЕ поднимаются (решение автора
 // 03.12: поднятые руки выглядят плохо) — armFront и armBack = 0 во всех фазах, двигаются только корпус (tr, tx), плащ и подол;
@@ -105,6 +106,7 @@ const parts = {
   // Откат Haldor на цельный спрайт: rig.haldor = null.
   rig: {
     haldor: {
+      archetype: 'fighter',   // пресет из data/archetypes.js: список анимаций для ?lab
       torso: { texture: 'haldor_body2', foot: { x: 116, y: 519 }, hip: { x: 116, y: 380 }, depth: 10, shadowWidth: 405, spacingWidth: 360 },
       // Щит крепится как раньше, но хват в координатах нового торса (было 331,338 в haldor_body.png)
       sprite: { footX: 116 / 234, footY: 519 / 417, bodyTexture: 'haldor_body2', weapon: { grip: { x: 197, y: 319 }, scale: 1 } },
@@ -136,6 +138,7 @@ const parts = {
     // gear — шмотки лидера (у Mira те же слоты, SPEC §15). poses — свои фазы анимаций вместо общих anim.*.rig
     // (у новой руки покой на ~40° от вертикали, общие числа под руку вдоль тела не подходят, см. ARM_POSES).
     aren: {
+      archetype: 'mage',
       torso: { texture: 'aren3_torso', foot: { x: 151.8, y: 654.7 }, hip: { x: 151.8, y: 435.3 }, depth: 10, shadowWidth: 338, spacingWidth: 314 },
       ref: { texture: 'aren_pose', foot: { x: 0.508, y: 0.9766 } },
       // weapon.armFollow — посох повторяет только долю поворота руки (кисть держит его почти прямо в замахе)
@@ -173,6 +176,7 @@ const parts = {
     // подола: ось далеко над ступнёй (pivot.y < 0), шаг короче (walk). Посох naia_staff2 — в кулаке armFront.
     // Рост торса 657 px; строй и тень — со старого naia_body (292 и 394 px при росте 502 px).
     naia: {
+      archetype: 'mage',
       torso: { texture: 'naia3_torso', foot: { x: 196.3, y: 660.5 }, hip: { x: 196.3, y: 439.7 }, depth: 10, shadowWidth: 516, spacingWidth: 383,
         crop: { bottom: 499 } },
       ref: { texture: 'naia_pose', foot: { x: 0.467, y: 0.944 } },
@@ -194,6 +198,7 @@ const parts = {
     // Mira: те же роли и слоты шмоток, что у Aren (SPEC §15), числа — по mira_pose. Рост торса 661 px.
     // Коса слева (braid) — часть под рукой: на pose рука закрывает её.
     mira: {
+      archetype: 'mage',
       torso: { texture: 'mira3_torso', foot: { x: 171.3, y: 663.9 }, hip: { x: 171.3, y: 441.8 }, depth: 10, shadowWidth: 343, spacingWidth: 318 },
       ref: { texture: 'mira_pose', foot: { x: 0.5088, y: 0.9766 } },
       sprite: { footX: 171.3 / 304, footY: 663.9 / 505, bodyTexture: 'mira3_torso', weapon: { scale: 0.72, angle: 4, armFollow: 0.3 } },
@@ -221,6 +226,7 @@ const parts = {
     // Рост и строй как у цельного brute2: spacingWidth/shadowWidth = ширины brute2 (508/512 px) × рост торса / рост brute2
     // (532 / 555). stomp — шаги рига (anim.stomp.rig, поверх), idle — качание рук в покое sway.
     brute: {
+      archetype: 'heavy',
       torso: { texture: 'brute3_torso', foot: { x: 148.7, y: 533.2 }, hip: { x: 148.7, y: 380 }, depth: 10, shadowWidth: 490, spacingWidth: 487 },
       ref: { texture: 'brute_pose', foot: { x: 0.5195, y: 0.9601 } },
       sprite: { footX: 148.7 / 336, footY: 533.2 / 447, bodyTexture: 'brute3_torso' },
@@ -240,6 +246,7 @@ const parts = {
     // Рост: sprites.guardian.height 1.8 считается от макушки торса до опоры (как у цельного guardian); spacingWidth /
     // shadowWidth — ширины цельного стража (730 / 741) × рост торса / рост цельного (541 / 757). Ядро — доли текстуры торса.
     guardian: {
+      archetype: 'golem',
       torso: { texture: 'guardian3_torso', foot: { x: 210.2, y: 542.7 }, hip: { x: 210.2, y: 389 }, depth: 10, shadowWidth: 530, spacingWidth: 522 },
       ref: { texture: 'guardian_pose', foot: { x: 0.4801, y: 0.9658 } },
       sprite: { footX: 210.2 / 430, footY: 542.7 / 451, bodyTexture: 'guardian3_torso', core: { x: 0.4217, y: 0.6144 } },
@@ -260,6 +267,13 @@ const parts = {
 // Поправки sprites.* для персонажей с ригом (rig.*.sprite): применяются один раз при загрузке.
 // rig.<персонаж> = null оставляет цельный спрайт из sprites.* без изменений.
 export const { sprites, rig } = parts;
+
+// Сгенерированные риги (tools/cut_hero.py --archetype → src/data/rig/<имя>.js, реестр в src/data/rig/index.js).
+// Ручная запись с тем же именем важнее: сгенерированный файл её не перекрывает.
+for (const [tex, r] of Object.entries(generatedRigs)) {
+  rig[tex] ??= r;
+  sprites[tex] ??= { facing: -1, height: 1 };
+}
 
 for (const [tex, r] of Object.entries(rig)) {
   if (!r?.sprite) continue;

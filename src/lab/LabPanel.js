@@ -96,6 +96,14 @@ export class LabPanel {
           (o) => { if (o.value === 'scroll') lab.autoScroll = !lab.autoScroll; else lab.setTileMode(o.value); this.render(); })),
       ...this.group('Персонаж', this.buttons(ids.map((id) => opt(id, id)), (o) => o.value === sel, (o) => { lab.selected = o.value; this.render(); })),
       ...this.group('Цель', this.buttons(ids.map((id) => opt(id, id)), (o) => o.value === tgt, (o) => { lab.target = o.value; this.render(); })),
+      ...this.group('Персонажи рига',
+        this.buttons(Object.keys(CONFIG.rig).filter((k) => CONFIG.rig[k]).map((k) => ({
+          label: k, value: k, disabled: !lab.rigPlace(k), title: lab.rigPlace(k) ? `архетип ${CONFIG.rig[k].archetype ?? '—'}` : 'нет записи в heroes / enemies — на стенд не поставить',
+        })), (o) => o.value === tex, (o) => { lab.showRig(o.value); this.render(); }),
+        this.buttons([{ label: `все анимации: ${lab.archetype ?? 'нет архетипа'}`, value: 'arch', disabled: !lab.archetypeAnims.length }], () => false, () => lab.playArchetype()),
+        this.h('div', { className: 'note', textContent: lab.archetypeAnims.length
+          ? `По очереди: ${lab.archetypeAnims.join(' → ')}. Выбор персонажа включает «референс поверх» (выключить — в группе «Риг»).`
+          : 'Выбери персонажа: config.rig и сгенерированные src/data/rig/*.js. Анимации архетипа — data/archetypes.js.' })),
       ...this.group('Враги',
         this.buttons(Object.keys(CONFIG.enemies).map((id) => opt(id, id)), (o) => o.value === lab.enemyType, (o) => { lab.showEnemy(o.value); this.render(); }),
         this.buttons([opt('атака', 'attack'), opt('походка', 'gait'), opt('попадание', 'hit'), opt('смерть', 'death')], () => false, (o) => lab.enemyAction(o.value)),

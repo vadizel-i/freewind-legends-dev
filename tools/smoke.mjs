@@ -249,6 +249,17 @@ for (const type of types) {
     if (errors.length) await fail(`враг ${type}/${kind}: ${errors[0]}`);
   }
 }
+// Персонажи рига (ТД8): выбор с референсом поверх и все анимации архетипа одной кнопкой
+const rigs = await ev("import('/src/config.js').then((m) => Object.keys(m.CONFIG.rig).filter((k) => m.CONFIG.rig[k]))");
+for (const tex of rigs) {
+  const u = await ev(`(() => { const l = ${scene('Lab')}; const u = l.showRig('${tex}'); l.panel.render(); return !!u; })()`);
+  if (!u) { console.log(`  риг ${tex}: нет на стенде (нет записи в heroes/enemies)`); continue; }
+  await sleep(400);
+  const ok = await ev(`Promise.race([${scene('Lab')}.playArchetype().then(() => true), new Promise((r) => setTimeout(() => r(false), 40000))])`);
+  if (!ok) await fail(`риг ${tex}: анимации архетипа не завершились за 40 с`);
+  if (errors.length) await fail(`риг ${tex}: ${errors[0]}`);
+  await shot(`lab_rig_${tex}`);
+}
 await shot('lab_final');
 console.log(`  сыграно действий: ${played}`);
 if (errors.length) await fail(errors[0]);

@@ -8,6 +8,7 @@ import * as anim from '../battle/anim.js';
 import * as fx from '../battle/fx.js';
 import * as formation from '../battle/formation.js';
 import { debugFrame } from '../analytics.js';
+import { archetypes } from '../data/archetypes.js';
 
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
 
@@ -439,6 +440,49 @@ export class LabScene extends Phaser.Scene {
     s.die();
     await new Promise((r) => this.time.delayedCall(900, r));
     if (this.enemyType === type && this.units[type] === s) this.units[type] = this.makeEnemy(type);
+  }
+
+  // --- Персонажи рига (config.rig, включая сгенерированные из data/rig): выбор, референс поверх, анимации архетипа ---
+  // Как поставить риг на стенд: облик лидера, герой отряда или враг (по texture). null — нет записи в heroes/enemies.
+  rigPlace(tex) {
+    if (CONFIG.leader.looks?.includes(tex)) return { look: tex };
+    const hero = CONFIG.party.find((id) => !CONFIG.heroes[id].leader && CONFIG.heroes[id].texture === tex);
+    if (hero) return { hero };
+    const type = Object.keys(CONFIG.enemies).find((k) => CONFIG.enemies[k].texture === tex);
+    return type ? { type } : null;
+  }
+
+  // Выбрать персонажа с ригом tex: поставить на стенд, цель — противник, референс поверх
+  showRig(tex) {
+    const w = this.rigPlace(tex);
+    if (!w) return null;
+    this.playToken++;   // прервать «все анимации» прошлого персонажа
+    if (w.look) { this.setLeaderLook(w.look); this.selected = this.leaderId; }
+    else if (w.hero) this.selected = w.hero;
+    else { if (this.enemyType !== w.type || !this.enemy?.alive) this.showEnemy(w.type); this.selected = w.type; }
+    const u = this.units[this.selected];
+    this.target = u.side === 'hero' ? this.enemyType : CONFIG.party[0];
+    this.refMode = 'over';
+    return u;
+  }
+
+  // Архетип выбранного персонажа (rig.*.archetype) и его действия из archetypes.js
+  get archetype() { return this.units[this.selected]?.rigCfg?.archetype ?? null; }
+  get archetypeAnims() { return archetypes[this.archetype]?.anims ?? []; }
+
+  // Все анимации архетипа по очереди; другое действие с панели прерывает цепочку. Короткие действия (шаг, idle)
+  // держатся ~1.4 с, чтобы их было видно.
+  async playArchetype() {
+    const list = this.archetypeAnims, rep = this.repeat;
+    this.repeat = false;
+    for (const id of list) {
+      const t0 = this.time.now, p = this.play(id), mine = this.playToken;
+      await p;
+      const rest = Math.max(350, 1400 - (this.time.now - t0));
+      await new Promise((r) => this.time.delayedCall(rest, r));
+      if (this.playToken !== mine) break;
+    }
+    this.repeat = rep;
   }
 
   // --- Враги ---

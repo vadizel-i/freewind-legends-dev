@@ -13,6 +13,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -178,6 +179,25 @@ def write_rig_file(a, cfg, pn, meas, tbox, size):
         f.write(f"import {{ buildRig }} from '../archetypes.js';{nl}{nl}")
         f.write(f"export default buildRig('{a.archetype}', {json.dumps(m, ensure_ascii=False, indent=2)});{nl}")
     print('rig →', path)
+    register_rig(a.rig_out, a.hero)
+
+
+def register_rig(rig_out, hero):
+    """Строка в <rig-out>/index.js (реестр сгенерированных ригов, его читает src/data/rig.js), если её ещё нет."""
+    idx = os.path.join(rig_out, 'index.js')
+    if not os.path.exists(idx):
+        print('нет реестра', idx, '— добавь персонажа вручную')
+        return
+    with open(idx, encoding='utf-8') as f:
+        text = f.read()
+    if f"from './{hero}.js'" in text:
+        return
+    var = 'rig_' + re.sub(r'\W', '_', hero)
+    text = text.replace('const rigs = {', f"import {var} from './{hero}.js';{chr(10)}const rigs = {{", 1)
+    text = text.replace(chr(10) + '};', f"{chr(10)}  '{hero}': {var},{chr(10)}}};", 1)
+    with open(idx, 'w', encoding='utf-8', newline='') as f:
+        f.write(text)
+    print('реестр →', idx)
 
 
 def main():
