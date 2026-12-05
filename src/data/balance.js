@@ -43,6 +43,8 @@ export const balance = {
   // Мета-цикл (src/state.js, ResultScene).
   // levelMul — +HP и урона героя за каждый уровень после первого; noLoseRuns — первые N походов проиграть
   // нельзя (SPEC §2: HP героев не падает ниже 1); gold — золото за победу [min, max].
+  // testBuild: true — в углу маленькая кнопка «reset» (сброс сейва, с подтверждением) для тестеров. Перед релизом для работодателей выключить.
+  testBuild: true,
   meta: {
     saveKey: 'freewind_save_v2',
     startGold: 0,

@@ -186,12 +186,16 @@ export function debugSetRun(n) {
 // Сила отряда — сумма уровней героев отряда (минимум для карточек похода, config.expedition.minPower)
 export const partyPower = () => STATE.party.reduce((s, id) => s + (STATE.levels[id] ?? 1), 0);
 
-// Кнопка «сброс» в ?debug: стирает сохранение и перезапускает страницу
-if (DEBUG) {
+// Кнопка «сброс» в ?debug и в тестовой сборке (config.testBuild): стирает сохранение и перезапускает страницу.
+// В тестовой сборке — маленькая, с подтверждением (чтобы не нажать случайно).
+if (DEBUG || CONFIG.testBuild) {
   const b = document.createElement('button');
-  b.textContent = 'reset save';
+  b.textContent = DEBUG ? 'reset save' : 'reset';
   b.style.cssText = 'position:fixed;left:6px;bottom:calc(env(safe-area-inset-bottom) + 6px);z-index:11;'
-    + 'font:11px monospace;color:#f3e6c4;background:rgba(40,34,26,0.8);border:1px solid #7a5b45;border-radius:6px;padding:4px 8px;';
-  b.addEventListener('click', () => { reset(); location.reload(); });
+    + 'font:11px monospace;color:#f3e6c4;background:rgba(40,34,26,0.8);border:1px solid #7a5b45;border-radius:6px;padding:4px 8px;opacity:0.75;';
+  b.addEventListener('click', () => {
+    if (!DEBUG && !confirm('Сбросить прогресс и начать заново?')) return;
+    reset(); location.reload();
+  });
   document.body.appendChild(b);
 }
