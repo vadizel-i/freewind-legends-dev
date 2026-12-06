@@ -1,0 +1,64 @@
+"""Листы кадров для отчёта рига v2 (docs/rig2_test_report.md): docs/rig2_rest.png, _faces, _actions, _joints.
+
+Порядок:  python tools/cut_hero2.py aren4 --debug tools/smoke_out/rig2_dbg
+          node tools/rig2_shots.mjs aren4
+          python tools/rig2_sheets.py aren4
+"""
+import json
+import os
+import sys
+
+from PIL import Image, ImageDraw, ImageFont
+
+ID = sys.argv[1] if len(sys.argv) > 1 else 'aren4'
+SRC = 'tools/smoke_out/rig2'
+DBG = 'tools/smoke_out/rig2_dbg'
+OUT = 'docs'
+try:
+    FONT = ImageFont.truetype('C:/Windows/Fonts/arial.ttf', 22)
+except OSError:
+    FONT = ImageFont.load_default()
+labels = {s['name']: s['label'] for s in json.load(open(os.path.join(SRC, 'shots.json'), encoding='utf-8'))}
+
+
+def tile(im, label, scale):
+    im = im.convert('RGB')
+    im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, im.width, 30], fill=(59, 52, 40))
+    d.text((8, 4), label, fill=(243, 230, 196), font=FONT)
+    return im
+
+
+def sheet(name, items, cols, scale):
+    tiles = [tile(im, lab, scale) for im, lab in items]
+    w = max(t.width for t in tiles); h = max(t.height for t in tiles)
+    rows = (len(tiles) + cols - 1) // cols
+    o = Image.new('RGB', (w * cols + 4 * (cols - 1), h * rows + 4 * (rows - 1)), (40, 36, 30))
+    for k, t in enumerate(tiles):
+        o.paste(t, ((k % cols) * (w + 4), (k // cols) * (h + 4)))
+    path = os.path.join(OUT, f'rig2_{name}.png')
+    o.save(path, optimize=True)
+    print(path, o.size)
+
+
+def shot(n, box):
+    return Image.open(os.path.join(SRC, f'{n}.png')).crop(box), labels.get(n, n)
+
+
+BODY = (60, 260, 660, 1260)
+# покой: сборка, сборка + pose 50%, карта разницы сборки с pose (cut_hero2 --debug, канва исходника)
+diff = Image.open(os.path.join(DBG, f'{ID}_diff.png')).convert('RGB')
+asm = Image.open(os.path.join(DBG, f'{ID}_assembled.png')).convert('RGB')
+k = 1000 / diff.height
+sheet('rest', [shot('rest', BODY), shot('rest_ref', BODY),
+               (asm.resize((round(asm.width * k), 1000)), 'сборка (исходник)'),
+               (diff.resize((round(diff.width * k), 1000)), 'разница с pose ×4')], 4, 0.5)
+FACE = (110, 430, 610, 930)
+sheet('faces', [shot(n, FACE) for n in ('face_neutral', 'face_blink', 'face_hurt', 'face_joy')], 4, 0.6)
+sheet('actions', [shot(n, BODY) for n in ('act_punch_wind', 'act_punch_hit', 'act_cast', 'act_crouch', 'act_kneel', 'act_fall',
+                                         'act_hurt', 'act_joy', 'walk_0', 'walk_1.57', 'walk_3.14')], 6, 0.4)
+JB = (60, 280, 660, 1000)
+sheet('joints', [shot(n, JB) for n in ('seam_rest_upper', 'seam_rest_lower', 'joint_neck_down', 'joint_neck_up', 'joint_shoulder_fwd',
+                                      'joint_shoulder_back', 'joint_elbow', 'joint_elbow_out', 'joint_wrist', 'joint_hip_fwd',
+                                      'joint_hip_back', 'joint_knee')], 4, 0.6)

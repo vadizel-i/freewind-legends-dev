@@ -83,7 +83,9 @@ export class BootScene extends Phaser.Scene {
     const go = new URLSearchParams(location.search).get('go');
     // Лидер не выбран (новый игрок) — выбор лидера, затем сразу поход 1 (SPEC §14)
     const first = !STATE.look ? 'LeaderSelect' : 'Camp';
-    this.scene.start(this.registry.get('lab') ? 'Lab' : go === 'battle' ? 'Battle' : first);
+    // ?lab&rig2=<id> — стенд рига v2 (docs/TASK_rig2_test.md), отдельно от обычного ?lab
+    const lab = this.registry.get('lab') ? (new URLSearchParams(location.search).has('rig2') ? 'Rig2Lab' : 'Lab') : null;
+    this.scene.start(lab ?? (go === 'battle' ? 'Battle' : first));
   }
 
   makePortrait(hero) {
