@@ -121,7 +121,8 @@ export class Rig2LabScene extends Phaser.Scene {
       [['присед', () => this.crouch()], ['на колено', () => this.kneel()], ['падение', () => this.fall()], ['кивок', () => this.nod()]],
       [['боль', () => this.emote('hurt')], ['радость', () => this.emote('joy')], ['взгляд', () => { this.look = !this.look; this.setLabel(this.look ? 'взгляд на цель (тап — двинуть цель)' : 'взгляд выкл'); }],
         ['суставы', () => this.nextJoint()]],
-      [['реф 50%', () => this.ref.setVisible(!this.ref.visible)], ['зум ×2', () => this.toggleZoom()]],
+      [['реф 50%', () => this.ref.setVisible(!this.ref.visible)], ['зум ×2', () => this.toggleZoom()],
+        ...(this.rig.nodes.shield ? [['щит', () => this.setShield(!this.rig.nodes.shield.c.visible)]] : [])],
     ];
     const bw = 166, bh = 56, gap = 10, x0 = (this.W - (bw * 4 + gap * 3)) / 2;
     const y0 = this.H - rows.length * (bh + gap) - 8;
@@ -133,6 +134,8 @@ export class Rig2LabScene extends Phaser.Scene {
       bg.on('pointerdown', fn);
     }));
   }
+
+  setShield(on) { this.rig.nodes.shield?.c.setVisible(on); }
 
   setLabel(s) { this.label?.setText(`риг v2 · ${this.id} · ${s}`); }
 
@@ -227,8 +230,9 @@ export class Rig2LabScene extends Phaser.Scene {
   }
 
   // Кадр для tools/rig2_shots.mjs: статичная поза, лицо, ладони, зум, реф
-  shot({ pose = {}, walk = null, face = null, hands = null, zoom = null, ref = false, label = '' } = {}) {
+  shot({ pose = {}, walk = null, face = null, hands = null, zoom = null, ref = false, shield = true, label = '' } = {}) {
     this.track = null;
+    this.setShield(shield);
     this.mode = 'idle';
     this.fixed = addInto(zero(), typeof pose === 'string' ? POSES[pose] : pose);
     if (walk !== null) addInto(this.fixed, walkPose(walk));

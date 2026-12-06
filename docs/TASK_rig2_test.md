@@ -38,3 +38,5 @@ pose, noarms, torso, head, head_blink, head_hurt, head_joy, open_hands. Воло
 ## Статус
 - [x] Л1a (07.12): `tools/cut_hero2.py`, стенд `?lab&rig2=aren4`, кадры `docs/rig2_*.png`, отчёт `docs/rig2_test_report.md`.
   Вывод: цепочку Миры и героев можно запускать как есть; две необязательные правки промптов (E1, E3) — в отчёте.
+- [x] Л1a, Халдор (07.12): `?lab&rig2=haldor5` со щитом и плащом, кадры `docs/rig2_haldor_*.png`, раздел «Халдор» в отчёте.
+  Вывод: годится; [ПРЕДЛОЖЕНИЕ] к E2 (вернул торс с руками — скрипт обходит через noarms).

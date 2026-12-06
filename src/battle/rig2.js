@@ -54,6 +54,7 @@ export class Rig2 {
     const name = alt ? `${key}_${alt}` : key;
     if (n.cur === name) return;
     const p = this.data.parts[name];
+    if (!p) return;                 // альтернативы нет (напр. open_hands у Халдора) — остаётся своя картинка
     n.img.setTexture(p.texture).setOrigin(p.pivot[0] / p.size[0], p.pivot[1] / p.size[1]);
     n.cur = name;
   }
@@ -79,6 +80,8 @@ export class Rig2 {
     this.root.setPosition(this.base.x + P.x * this.base.scale, this.base.y + P.y * this.base.scale).setRotation(P.r * DEG);
     const t = n.torso;
     t.c.setPosition(t.at[0], t.at[1] + P.hipY).setRotation(P.tr * DEG).setScale(1, P.sy);
+    // плащ (если есть) — за ногами, на пивоте торса: повторяет его позу
+    if (n.cape) n.cape.c.setPosition(n.cape.at[0], n.cape.at[1] + P.hipY).setRotation(P.tr * DEG).setScale(1, P.sy);
     for (const s of ['L', 'R']) {
       const th = n[`leg${s}_thigh`];
       th.c.setPosition(th.at[0], th.at[1] + P.hipY).setRotation(P[`leg${s}`][0] * DEG);

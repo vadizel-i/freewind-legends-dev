@@ -40,6 +40,21 @@ HEROES2 = {
         knee=dict(L=[(300, 1173), (510, 1173)], R=[(530, 1173), (760, 1173)]),
         pad_h=130, shoulder_up=22, hip_up=55, ball=0.92,   # ball — радиус шарнира от полуширины части на линии сустава
     ),
+    # Халдор (art_in/heroes/matched): куртка и штаны одного цвета — подол ломаной hem_line (низ куртки, ножны над ним);
+    # E2 вернул торс С РУКАМИ — torso_from_noarms: в зоне рук торс берётся из noarms. open_hands нет (кулаки в касте).
+    # Щит и плащ — отдельные картинки (не на канве pose): extras.
+    'haldor5': dict(
+        S=0.44, hem=(1060, 1140), chin_y=490, arm_top_y=620,
+        hem_line=[(230, 1140), (330, 1118), (480, 1112), (500, 1106), (560, 1104), (575, 1086), (690, 1088), (700, 1104), (800, 1100)],
+        torso_from_noarms=True,
+        arms=dict(L=dict(shoulder=[(180, 678), (260, 674), (340, 674)], elbow=[(150, 742), (340, 778)], wrist=[(140, 905), (310, 885)]),
+                  R=dict(shoulder=[(715, 674), (790, 674), (845, 670)], elbow=[(720, 810), (875, 748)], wrist=[(780, 902), (905, 898)])),
+        knee=dict(L=[(290, 1170), (500, 1180)], R=[(550, 1178), (760, 1170)]),
+        pad_h=150, shoulder_up=22, hip_up=55, ball=0.92,
+        # щит: на дальнюю руку (R, к цели), центр в px исходника, диаметр, сжатие по x (3/4); плащ — за телом, канва pose
+        shield=dict(file='art_in/heroes/haldor5_shield.png', center=(872, 842), d=330, sx=0.8, arm='R'),
+        cape=dict(file='art_in/heroes/haldor5_cape.png', dx=0, dy=0),
+    ),
 }
 
 
@@ -180,8 +195,8 @@ def main():
     S = cfg['S']
     os.makedirs(a.out, exist_ok=True)
 
-    def load(name):
-        im, _, _, _ = cutout(os.path.join(a.src, f'{a.hero}_{name}.png'))
+    def load(name, path=None):
+        im, _, _, _ = cutout(path or os.path.join(a.src, f'{a.hero}_{name}.png'))
         arr = np.asarray(im).astype(np.float32).copy()
         # cutout.py заливает мелкие замкнутые просветы фона белым — крупные белые пятна убрать (блики глаз остаются)
         white = (arr[..., :3].min(axis=2) >= 238) & (arr[..., 3] > 0)
@@ -193,6 +208,9 @@ def main():
         return arr
 
     names = ['pose', 'noarms', 'torso', 'head', 'head_blink', 'head_hurt', 'head_joy', 'open_hands']
+    if not os.path.exists(os.path.join(a.src, f'{a.hero}_open_hands.png')):
+        names.remove('open_hands')
+        print('open_hands нет — без открытых ладоней')
     img = {n: load(n) for n in names}
     H, W = img['pose'].shape[:2]
     for n in names:
@@ -218,6 +236,8 @@ def main():
     ]
     align = {}
     for mov, ref, region in checks:
+        if mov not in img:
+            continue
         d, dy, dx = best_shift(img[ref], img[mov], region)
         d0 = float(np.abs(comp_white(img[ref]) - comp_white(img[mov])).mean(2)[region].mean())
         shifted = max(abs(dx), abs(dy)) > 2
@@ -232,19 +252,42 @@ def main():
     na = img['noarms'][..., 3]
 
     # --- 2. подол: нижний край кремовой/оливковой ткани туники по столбцам (как в v1)
-    r0, r1 = cfg['hem']
-    cr, cg = T[..., 0], T[..., 1]
-    cream = (ta > 200) & (cr > 90) & (cg >= 0.74 * cr)
-    cut = np.full(W, np.nan)
-    for x in range(W):
-        ys = np.nonzero(cream[r0:r1, x])[0]
-        if len(ys):
-            cut[x] = r0 + ys.max() + 1
-    good = np.nonzero(np.isfinite(cut))[0]
-    cut = ndi.median_filter(np.interp(np.arange(W), good, cut[good]), size=9, mode='nearest')
+    if 'hem_line' in cfg:            # подол задан ломаной (ткань куртки и штанов одного цвета)
+        cut = line_y(cfg['hem_line'], np.arange(W))
+    else:
+        r0, r1 = cfg['hem']
+        cr, cg = T[..., 0], T[..., 1]
+        cream = (ta > 200) & (cr > 90) & (cg >= 0.74 * cr)
+        cut = np.full(W, np.nan)
+        for x in range(W):
+            ys = np.nonzero(cream[r0:r1, x])[0]
+            if len(ys):
+                cut[x] = r0 + ys.max() + 1
+        good = np.nonzero(np.isfinite(cut))[0]
+        cut = ndi.median_filter(np.interp(np.arange(W), good, cut[good]), size=9, mode='nearest')
     hem_below = gy >= np.round(cut).astype(int)[None, :]
+
+    # --- руки: pose минус noarms — вне его силуэта и там, где noarms дорисовал бок куртки на месте рукава (цвет другой)
+    nm = ndi.binary_erosion(na > 128, iterations=2)
+    nrgb = img['noarms'][..., :3]
+
+    def arm_masks(X):
+        xa = X[..., 3] > 128
+        repainted = ndi.binary_opening(xa & (na > 128) & (np.abs(X[..., :3] - nrgb).max(2) > 40), iterations=3)
+        A = ndi.binary_opening((xa & ~nm) | repainted, iterations=4) & ~hem_below & (gy >= cfg['arm_top_y'])
+        cs = keep_big(A, 2)
+        assert len(cs) == 2, 'не нашёл две руки'
+        cs.sort(key=lambda m: np.nonzero(m)[1].mean())
+        return cs
+    comps = arm_masks(P)
+    if cfg.get('torso_from_noarms'):
+        # E2 оставил руки: в зоне рук (с запасом) торс = noarms (бока куртки дорисованы E1, наплечники пустые изнутри)
+        zone_a = ndi.binary_dilation(comps[0] | comps[1], iterations=8)
+        T = T.copy(); T[zone_a] = img['noarms'][zone_a]
+        img['torso'] = T
+        ta = T[..., 3]
+        print('torso: зона рук взята из noarms (E2 вернул торс с руками)')
     torso_m = (ta > 20) & ~hem_below
-    torso_in = ndi.binary_erosion(torso_m, iterations=3)
 
     parts = {}   # key → dict(rgb, alpha, pivot(src), parent, under)
 
@@ -270,21 +313,9 @@ def main():
     row = np.nonzero(hm[int(neck_y)])[0]
     neck = np.array([(row.min() + row.max()) / 2, neck_y])
 
-    # --- 4. руки: pose минус noarms — вне его силуэта и там, где noarms дорисовал бок куртки на месте рукава (цвет другой)
-    nm = ndi.binary_erosion(na > 128, iterations=2)
-    nrgb = img['noarms'][..., :3]
-
-    def arm_masks(X):
-        xa = X[..., 3] > 128
-        repainted = ndi.binary_opening(xa & (na > 128) & (np.abs(X[..., :3] - nrgb).max(2) > 40), iterations=3)
-        A = ndi.binary_opening((xa & ~nm) | repainted, iterations=4) & ~hem_below & (gy >= cfg['arm_top_y'])
-        cs = keep_big(A, 2)
-        assert len(cs) == 2, 'не нашёл две руки'
-        cs.sort(key=lambda m: np.nonzero(m)[1].mean())
-        return cs
-    comps = arm_masks(P)
-    O = img['open_hands']
-    Ao = arm_masks(O)
+    # --- 4. руки (маски comps — выше, у подола)
+    O = img.get('open_hands')
+    Ao = arm_masks(O) if O is not None else [None, None]
     arm_pts = {}
     for side, M, Mo in zip(('L', 'R'), comps, Ao):
         L = cfg['arms'][side]
@@ -293,7 +324,6 @@ def main():
         up = keep_big(ndi.binary_opening(M & ~el & below(L['shoulder'], (H, W)), iterations=6), 1)[0]
         fo = M & el & ~wr
         ha = M & wr
-        ho = Mo & wr
         u = axis_of(M)                                   # вниз по руке
         # верх рукава — под наплечник: только в пролёте линии плеча и не выше pad_h (бок куртки рядом — не накладка)
         sl = L['shoulder']
@@ -320,10 +350,12 @@ def main():
         rgb_h = prgb.copy(); rgb_h[E3] = c3[E3]
         al_h = np.where(ha, pal, 0); al_h[E3] = 255
         part(f'arm{side}_hand', rgb_h, al_h, wrist, f'arm{side}_fore')
-        E4, c4 = extend(O[..., :3], ho, inside(fo, ho), -u, 400, ball=(wrist, r_wr))
-        rgb_o = O[..., :3].copy(); rgb_o[E4] = c4[E4]
-        al_o = np.where(ho, O[..., 3], 0); al_o[E4] = 255
-        part(f'arm{side}_hand_open', rgb_o, al_o, wrist, f'arm{side}_fore', alt_of=f'arm{side}_hand')
+        if O is not None:
+            ho = Mo & wr
+            E4, c4 = extend(O[..., :3], ho, inside(fo, ho), -u, 400, ball=(wrist, r_wr))
+            rgb_o = O[..., :3].copy(); rgb_o[E4] = c4[E4]
+            al_o = np.where(ho, O[..., 3], 0); al_o[E4] = 255
+            part(f'arm{side}_hand_open', rgb_o, al_o, wrist, f'arm{side}_fore', alt_of=f'arm{side}_hand')
         arm_pts[side] = dict(shoulder=sh, elbow=elbow, wrist=wrist,
                              len_upper=float(np.hypot(*(elbow - sh))), len_fore=float(np.hypot(*(wrist - elbow))))
 
@@ -376,6 +408,28 @@ def main():
         part(f'head_{emo}', X[..., :3], X[..., 3], neck, 'torso', alt_of='head')
     part('collar', T[..., :3], np.where(collar_m, ta, 0), neck, 'torso')
 
+    # --- 5б. щит и плащ — отдельные картинки (своя канва): щит вписываем в канву pose по центру/диаметру из cfg,
+    # плащ — на канве pose как есть (сдвиг dx, dy), за телом; его пивот = пивот торса (рантайм копирует позу торса)
+    if 'shield' in cfg:
+        sc_ = cfg['shield']
+        Sh = load('shield', sc_['file'])
+        box_ = bbox_of(Sh[..., 3])
+        d_ = sc_['d']
+        sim = premult_resize(Image.fromarray(np.clip(Sh, 0, 255).astype(np.uint8)).crop(box_), 1.0)
+        sim = sim.resize((round(d_ * sc_['sx']), d_), Image.LANCZOS)
+        cx, cy = sc_['center']
+        canvas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        canvas.alpha_composite(sim, (round(cx - sim.width / 2), round(cy - sim.height / 2)))
+        Sa = np.asarray(canvas).astype(np.float32)
+        part('shield', Sa[..., :3], Sa[..., 3], (cx, cy), f"arm{sc_['arm']}_fore")
+    if 'cape' in cfg:
+        cc_ = cfg['cape']
+        Ca = load('cape', cc_['file'])
+        if Ca.shape[:2] != (H, W):
+            raise SystemExit(f'cape: другой размер канвы {Ca.shape[:2]}')
+        Ca = np.roll(Ca, (cc_['dy'], cc_['dx']), (0, 1))
+        part('cape', Ca[..., :3], Ca[..., 3], hipc, 'root')
+
     # --- 6. сохранение
     pivots_src = {'root': foot}
     for k, p in parts.items():
@@ -409,6 +463,10 @@ def main():
                 torso=['self', 'armR_upper', 'padR', 'armL_upper', 'padL', 'head', 'collar'],
                 armR_upper=['self', 'armR_fore'], armL_upper=['self', 'armL_fore'],
                 armR_fore=['armR_hand', 'self'], armL_fore=['armL_hand', 'self'])
+    if 'cape' in parts:
+        draw['root'] = ['cape'] + draw['root']
+    if 'shield' in parts:
+        draw[parts['shield']['parent']] = draw[parts['shield']['parent']] + ['shield']
     sc = lambda v: round(float(v) * S, 1)  # noqa: E731
     data = dict(
         id=a.hero, S=S, dir=a.out.replace('\\', '/') + '/',
@@ -459,6 +517,12 @@ def debug_out(a, data, parts, P, H, W, cfg, cut):
             bg.alpha_composite(im, (box[0], box[1]))
         bg.convert('RGB').save(os.path.join(a.debug, f'{a.hero}_{name}.png'))
         if name == 'assembled':
+            if any(k in ('shield', 'cape') for k in seq):   # на pose их нет — разница без них
+                bg = Image.new('RGBA', (W, H), bgc)
+                for k in seq:
+                    if k not in ('shield', 'cape'):
+                        im, box = big(k)
+                        bg.alpha_composite(im, (box[0], box[1]))
             pose = Image.new('RGBA', (W, H), (255, 255, 255, 255)); pose.alpha_composite(Image.fromarray(np.clip(P, 0, 255).astype(np.uint8)))
             d = np.abs(np.asarray(bg.convert('RGB')).astype(int) - np.asarray(pose.convert('RGB')).astype(int)).max(axis=2)
             Image.fromarray(np.clip(d * 4, 0, 255).astype(np.uint8)).save(os.path.join(a.debug, f'{a.hero}_diff.png'))

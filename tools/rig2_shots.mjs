@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const ID = process.argv[2] || 'aren4';
 const W = 360, H = 760, DPR = 2;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(ROOT, 'tools', 'smoke_out', 'rig2');
+const OUT = join(ROOT, 'tools', 'smoke_out', 'rig2', ID);
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(OUT, { recursive: true });
@@ -97,11 +97,16 @@ for (const [name, pose, extra] of [
   ['act_hurt', 'hurt', { face: 'hurt' }], ['act_joy', 'joy', { face: 'joy' }],
 ]) await shot(name, { pose, label: name.replace('act_', ''), ...(extra ?? {}) });
 for (const ph of [0, 1.57, 3.14]) await shot(`walk_${ph}`, { walk: ph, label: `ходьба φ=${ph}` });
-// стыки крупно: покой и крайние углы суставов (данные — JOINTS в Rig2LabScene.js)
-await shot('seam_rest_upper', { zoom: [1.8, 0, -340], label: 'стыки: шея, плечи, локти, запястья' });
-await shot('seam_rest_lower', { zoom: [2.2, 0, -150], label: 'стыки: подол, колени' });
+// щит (если есть у рига): блок — дальняя рука со щитом вперёд и вверх
+if (await ev('!!rig2Lab.rig.nodes.shield')) {
+  await shot('act_block', { pose: { armR: [-55, -75, 0], tr: 4, head: 4, hipY: 10 }, label: 'блок щитом' });
+  await shot('rest_noshield', { shield: false, label: 'покой без щита' });
+}
+// стыки крупно: покой и крайние углы суставов (данные — JOINTS в Rig2LabScene.js); щит скрыт — он закрывает руку
+await shot('seam_rest_upper', { zoom: [1.8, 0, -340], shield: false, label: 'стыки: шея, плечи, локти, запястья' });
+await shot('seam_rest_lower', { zoom: [2.2, 0, -150], shield: false, label: 'стыки: подол, колени' });
 const joints = await ev(`(async () => (await import('./src/scenes/Rig2LabScene.js')).JOINTS)()`);
-for (const j of joints) await shot(`joint_${j.id}`, { pose: j.pose, zoom: j.zoom, label: j.label });
+for (const j of joints) await shot(`joint_${j.id}`, { pose: j.pose, zoom: j.zoom, shield: false, label: j.label });
 
 writeFileSync(join(OUT, 'shots.json'), JSON.stringify(shots, null, 1));
 console.log(`кадров: ${shots.length} → ${OUT}`);

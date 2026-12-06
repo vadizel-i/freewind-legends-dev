@@ -11,7 +11,9 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 ID = sys.argv[1] if len(sys.argv) > 1 else 'aren4'
-SRC = 'tools/smoke_out/rig2'
+# имя листа: docs/rig2_<имя>.png для aren4 (первый отчёт), docs/rig2_<герой>_<имя>.png для остальных (haldor5 → haldor)
+TAG = '' if ID == 'aren4' else ''.join(c for c in ID if not c.isdigit()) + '_'
+SRC = f'tools/smoke_out/rig2/{ID}'
 DBG = 'tools/smoke_out/rig2_dbg'
 OUT = 'docs'
 try:
@@ -37,7 +39,7 @@ def sheet(name, items, cols, scale):
     o = Image.new('RGB', (w * cols + 4 * (cols - 1), h * rows + 4 * (rows - 1)), (40, 36, 30))
     for k, t in enumerate(tiles):
         o.paste(t, ((k % cols) * (w + 4), (k // cols) * (h + 4)))
-    path = os.path.join(OUT, f'rig2_{name}.png')
+    path = os.path.join(OUT, f'rig2_{TAG}{name}.png')
     o.save(path, optimize=True)
     print(path, o.size)
 
@@ -51,13 +53,14 @@ BODY = (60, 260, 660, 1260)
 diff = Image.open(os.path.join(DBG, f'{ID}_diff.png')).convert('RGB')
 asm = Image.open(os.path.join(DBG, f'{ID}_assembled.png')).convert('RGB')
 k = 1000 / diff.height
-sheet('rest', [shot('rest', BODY), shot('rest_ref', BODY),
-               (asm.resize((round(asm.width * k), 1000)), 'сборка (исходник)'),
-               (diff.resize((round(diff.width * k), 1000)), 'разница с pose ×4')], 4, 0.5)
+has = lambda n: os.path.exists(os.path.join(SRC, f'{n}.png'))  # noqa: E731
+sheet('rest', [shot('rest', BODY), shot('rest_ref', BODY)] + ([shot('rest_noshield', BODY)] if has('rest_noshield') else []) +
+      [(asm.resize((round(asm.width * k), 1000)), 'сборка (исходник)'),
+       (diff.resize((round(diff.width * k), 1000)), 'разница с pose ×4')], 5 if has('rest_noshield') else 4, 0.5)
 FACE = (110, 430, 610, 930)
 sheet('faces', [shot(n, FACE) for n in ('face_neutral', 'face_blink', 'face_hurt', 'face_joy')], 4, 0.6)
 sheet('actions', [shot(n, BODY) for n in ('act_punch_wind', 'act_punch_hit', 'act_cast', 'act_crouch', 'act_kneel', 'act_fall',
-                                         'act_hurt', 'act_joy', 'walk_0', 'walk_1.57', 'walk_3.14')], 6, 0.4)
+                                         'act_hurt', 'act_joy', 'walk_0', 'walk_1.57', 'walk_3.14', 'act_block') if has(n)], 6, 0.4)
 JB = (60, 280, 660, 1000)
 sheet('joints', [shot(n, JB) for n in ('seam_rest_upper', 'seam_rest_lower', 'joint_neck_down', 'joint_neck_up', 'joint_shoulder_fwd',
                                       'joint_shoulder_back', 'joint_elbow', 'joint_elbow_out', 'joint_wrist', 'joint_hip_fwd',
