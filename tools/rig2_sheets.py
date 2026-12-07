@@ -49,12 +49,16 @@ def shot(n, box):
 
 
 BODY = (60, 260, 660, 1260)
+if has_flyer := os.path.exists(os.path.join(SRC, 'fly_rest.png')):
+    FLY = (60, 200, 660, 860)
+    sheet('rest', [shot(n, FLY) for n in ('fly_rest', 'fly_ref', 'fly_blink', 'fly_up', 'fly_down', 'fly_fold')], 3, 0.5)
+    sys.exit(0)
 # покой: сборка, сборка + pose 50%, карта разницы сборки с pose (cut_hero2 --debug, канва исходника)
 diff = Image.open(os.path.join(DBG, f'{ID}_diff.png')).convert('RGB')
 asm = Image.open(os.path.join(DBG, f'{ID}_assembled.png')).convert('RGB')
 k = 1000 / diff.height
 has = lambda n: os.path.exists(os.path.join(SRC, f'{n}.png'))  # noqa: E731
-extra = [shot(n, BODY) for n in ('rest_noshield', 'rest_nostaff') if has(n)]
+extra = [shot(n, BODY) for n in ('rest_noshield', 'rest_nostaff', 'rest_nobow', 'rest_bow_alt', 'rest_nobook', 'rest_book_open') if has(n)]
 sheet('rest', [shot('rest', BODY), shot('rest_ref', BODY)] + extra +
       [(asm.resize((round(asm.width * k), 1000)), 'сборка (исходник)'),
        (diff.resize((round(diff.width * k), 1000)), 'разница с pose ×4')], 4 + len(extra), 0.5)
@@ -62,7 +66,12 @@ FACE = (110, 430, 610, 930)
 sheet('faces', [shot(n, FACE) for n in ('face_neutral', 'face_blink', 'face_hurt', 'face_joy')], 4, 0.6)
 sheet('actions', [shot(n, BODY) for n in ('act_punch_wind', 'act_punch_hit', 'act_cast', 'act_crouch', 'act_kneel', 'act_fall',
                                          'act_hurt', 'act_joy', 'walk_0', 'walk_1.57', 'walk_3.14', 'act_block',
-                                         'act_staff', 'swing_back', 'swing_fwd') if has(n)], 6, 0.4)
+                                         'act_staff', 'swing_back', 'swing_fwd', 'act_bow_nock', 'act_bow_draw', 'act_bow_release',
+                                         'act_bow_draw_alt', 'act_book_cast', 'pet_front', 'pet_back') if has(n)], 6, 0.4)
+ZM = (0, 160, 720, 1160)
+zs = [shot(n, ZM) for n in ('zoom_bow_draw', 'zoom_book', 'zoom_book_open', 'zoom_pet') if has(n)]
+if zs:
+    sheet('items', zs, len(zs), 0.5)
 JB = (60, 280, 660, 1000)
 sheet('joints', [shot(n, JB) for n in ('seam_rest_upper', 'seam_rest_lower', 'joint_neck_down', 'joint_neck_up', 'joint_shoulder_fwd',
                                       'joint_shoulder_back', 'joint_elbow', 'joint_elbow_out', 'joint_wrist', 'joint_hip_fwd',

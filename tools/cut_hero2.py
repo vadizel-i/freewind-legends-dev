@@ -80,6 +80,42 @@ HEROES2 = {
         # посох: длина (px исходника), хват — доля длины от верха, центр кулака, наклон (° по часовой: верх от тела)
         staff=dict(file='art_in/heroes/naia5_staff.png', length=1150, grip=0.55, center=(797, 930), angle=6, arm='R'),
     ),
+    # Wren (art_in/heroes/matched) — маг (Л1c-2). Юбка из перьев с рваным краем поверх бёдер: подол не линией, а по цвету
+    # (skirt_purple: ниже y0 фиолетовое (b − g > db) в torso — юбка, остальное — ноги). Рукав-волан над голой рукой и
+    # перчаткой — как колокол Naia (fore_under), но перчатка тёмная: из предплечья исключается фиолетовое (волан), не тёмное.
+    # Гримуар — отдельные картинки closed/open, парит у дальнего плеча (ребёнок root, за телом).
+    'wren': dict(
+        S=0.44, hem=(950, 1130), chin_y=410, arm_top_y=590,
+        skirt_purple=dict(y0=950, db=11),
+        fore_under=True, fore_excl='purple', elbow_in=30,
+        arms=dict(L=dict(shoulder=[(280, 598), (330, 602), (380, 592)], elbow=[(180, 714), (380, 746)], wrist=[(180, 851), (310, 868)]),
+                  R=dict(shoulder=[(680, 602), (725, 602), (760, 592)], elbow=[(660, 745), (870, 722)], wrist=[(745, 868), (870, 852)])),
+        knee=dict(L=[(320, 1190), (470, 1190)], R=[(530, 1200), (690, 1200)]),
+        pad_h=120, shoulder_up=22, hip_up=55, ball=0.92,
+        # гримуар: ширина закрытого (px исходника), центр; open — тот же масштаб (одна канва у обеих картинок)
+        grimoire=dict(closed='art_in/heroes/wren_grimoire_closed.png', open='art_in/heroes/wren_grimoire_open.png',
+                      width=230, center=(875, 545)),
+    ),
+    # Thorne (art_in/heroes/matched) — лучник (Л1c-2): тело как у Арена (подол туники — ломаной, ткань и штаны рядом по
+    # цвету), накладка плеча — листья мантии. Лук — отдельная картинка без тетивы, ребёнок кисти дальней руки (R), как посох;
+    # bow_alt — альтернатива (подмена текстуры). Концы лука (tips) — в данных: тетива рисуется кодом.
+    'thorne': dict(
+        S=0.44, hem=(1060, 1140), chin_y=500, arm_top_y=600,
+        hem_line=[(255, 1090), (300, 1108), (430, 1095), (470, 1135), (530, 1140), (600, 1135), (660, 1115), (720, 1100), (760, 1060)],
+        arms=dict(L=dict(shoulder=[(170, 650), (250, 628), (340, 640)], elbow=[(155, 680), (335, 692)], wrist=[(140, 908), (270, 912)]),
+                  R=dict(shoulder=[(700, 640), (780, 628), (855, 650)], elbow=[(700, 682), (858, 680)], wrist=[(775, 910), (890, 905)])),
+        knee=dict(L=[(260, 1170), (470, 1170)], R=[(520, 1180), (735, 1175)]),
+        pad_h=150, shoulder_up=22, hip_up=55, ball=0.92,
+        bow=dict(file='art_in/heroes/thorne_bow.png', length=1000, grip=0.495, center=(832, 958), angle=0, arm='R'),
+        bow_alt=dict(file='art_in/heroes/thorne_bow_alt.png', length=1000, grip=0.503, center=(832, 958), angle=0, arm='R'),
+    ),
+    # Nyx — архетип «летун» (Л1c-2): тело (+ моргание) и одно крыло; второе крыло — зеркало, темнее (дальнее).
+    # Своя канва 1254², масштаб S подобран под рост Wren (Nyx ≈ голова Wren). wing_k — масштаб крыла к телу,
+    # root — точка крепления крыла от центра тела (px исходника тела), у крыла корень — его нижний левый край.
+    'nyx': dict(
+        archetype='flyer', S=0.2, files='art_in/heroes/nyx',
+        wing_k=0.5, root=(70, -40), far_dark=0.7,
+    ),
 }
 
 
@@ -219,6 +255,8 @@ def main():
     cfg = HEROES2[a.hero]
     S = cfg['S']
     os.makedirs(a.out, exist_ok=True)
+    if cfg.get('archetype') == 'flyer':
+        return flyer(a, cfg)
 
     def load(name, path=None):
         im, _, _, _ = cutout(path or os.path.join(a.src, f'{a.hero}_{name}.png'))
@@ -280,6 +318,8 @@ def main():
     robe = cfg.get('robe')
     if robe:                         # «подол»: торс режется по поясу, всё ниже — часть skirt (см. 5р)
         cut = line_y(robe['waist'], np.arange(W))
+    elif 'skirt_purple' in cfg:      # юбка из перьев (Wren): ниже y0 — по цвету, см. hem_below
+        cut = np.full(W, float(cfg['skirt_purple']['y0']))
     elif 'hem_line' in cfg:          # подол задан ломаной (ткань куртки и штанов одного цвета)
         cut = line_y(cfg['hem_line'], np.arange(W))
     else:
@@ -302,6 +342,24 @@ def main():
         if cfg.get('hem_rim'):
             cut = ndi.grey_closing(ndi.median_filter(cut, size=5, mode='nearest'), size=13, mode='nearest')   # узкие провалы (щель между полами)
     hem_below = gy >= np.round(cut).astype(int)[None, :]
+    sp = cfg.get('skirt_purple')
+    if sp:
+        # юбка из перьев (Wren): ниже y0 ноги — две крупные не-фиолетовые (b − g ≤ db) области pose (кожа бёдер + сапог);
+        # всё остальное в pose ниже y0 — юбка: торс там = pose (E2 перерисовал рваный край иначе, тёмные тени перьев не
+        # фиолетовые — по одному цвету они терялись). Под ногой торс прозрачен — бедро продлевается под юбку (5).
+        cand = (gy >= sp['y0']) & (pal > 128) & ((P[..., 2] - P[..., 1]) <= sp['db'])
+        cand = ndi.binary_opening(cand, iterations=4)
+        # ноги касаются друг друга тёмной кромкой подъюбника — делим по просвету между сапогами (y 1150–1400)
+        sx = 430 + int(np.argmin(cand[1150:1400, 430:620].sum(0)))
+        lg = [keep_big(cand & sel_, 1, 3000)[0] for sel_ in (gx < sx, gx >= sx)]
+        legm = ndi.binary_dilation(ndi.binary_fill_holes(lg[0] | lg[1]), iterations=3) & (pal > 0)
+        hem_below = (gy >= sp['y0']) & legm
+        low = gy >= sp['y0']
+        T = T.copy(); T[low] = P[low]; T[low & legm, 3] = 0
+        img['torso'] = T; ta = T[..., 3]
+        cut = np.array([np.nonzero(hem_below[:, x] & (pal[:, x] > 128))[0].min() if (hem_below[:, x] & (pal[:, x] > 128)).any()
+                        else sp['y0'] for x in range(W)], float)
+    hem4 = hem_below & np.roll(hem_below, 4, 0)      # ниже подола на 4 px (кромка подола с pose — не в штанину)
     arm_cut = (gy > robe['arm_bottom']) if robe else hem_below     # руки ищем выше этой границы
 
     # --- руки: pose минус noarms — вне его силуэта и там, где noarms дорисовал бок куртки на месте рукава (цвет другой)
@@ -331,8 +389,10 @@ def main():
 
     parts = {}   # key → dict(rgb, alpha, pivot(src), parent, under)
 
-    def part(key, rgb, alpha, pivot, parent, alt_of=None):
-        parts[key] = dict(rgb=rgb, alpha=alpha, pivot=np.asarray(pivot, float), parent=parent, alt_of=alt_of)
+    def part(key, rgb, alpha, pivot, parent, alt_of=None, off=(0, 0), extra=None, island=None):
+        # off — где на канве pose лежит [0, 0] массива части (предметы на своей канве); extra — точки (px исходника) в meta
+        parts[key] = dict(rgb=rgb, alpha=alpha, pivot=np.asarray(pivot, float), parent=parent, alt_of=alt_of,
+                          off=np.asarray(off, float), extra=extra or {}, island=island)
 
     # --- 3. голова и воротник
     Hd = img['head']
@@ -365,7 +425,10 @@ def main():
             # продолжение режет колокол); тёмная изнанка колокола — часть рукава, предплечье — только светлый нижний рукав
             span = lambda ln: (gx >= ln[0][0] - 10) & (gx <= ln[-1][0] + 10)  # noqa: E731
             el &= span(L['elbow']); wr &= span(L['wrist'])
-            dark = (prgb.max(2) < 160) & ((prgb[..., 0] - prgb[..., 2]) < 45)
+            if cfg.get('fore_excl') == 'purple':   # Wren: волан фиолетовый, перчатка тёмная (b ≈ g) — в предплечье
+                dark = (prgb[..., 2] - prgb[..., 1]) > 11
+            else:
+                dark = (prgb.max(2) < 160) & ((prgb[..., 0] - prgb[..., 2]) < 45)
             ha = keep_big(M & wr, 1)[0]
             fo = keep_big(ndi.binary_opening(M & el & ~wr & ~dark, iterations=2), 1)[0]
             up_src = M & ~fo & ~ha
@@ -478,7 +541,9 @@ def main():
             M = keep_big(legM & sel, 1, 3000)[0]
             kn = below(cfg['knee'][side], (H, W))
             # верхние 4 px под подолом — кромка подола с pose (кремовая): в штанину не берём, иначе её тянет в продление
-            th = M & ~kn & (gy >= np.round(cut).astype(int)[None, :] + 4)
+            th = M & ~kn & hem4
+            if sp:                   # тонкие нитки края (сглаживание сапога и тени перьев) — не в бедро
+                th = keep_big(ndi.binary_opening(th, iterations=2), 1)[0]
             xs_ = np.nonzero(th.any(0))[0]
             leg_pts[side] = dict(M=M, th=th, sn=M & kn, knee=line_center(cfg['knee'][side], M),
                                  hem=float(np.median([np.nonzero(th[:, x])[0].min() for x in xs_])))
@@ -490,8 +555,11 @@ def main():
             hip = np.array([knee[0], hip_y])
             r_leg = line_half(cfg['knee'][side], th | sn) * cfg['ball']
             # верх штанины — под подол (шарнир вокруг бедра), низ — в сапог (шарнир вокруг колена)
-            Et, ct = extend(prgb, th, inside(torso_m | (gy < np.round(cut).astype(int)[None, :] + 4), th), np.array([0.0, -1.0]), 400, gap=16, stretch=True, ball=(hip, r_leg))
+            Et, ct = extend(prgb, th, inside(torso_m | ~hem4, th), np.array([0.0, -1.0]), 400, gap=16, stretch=True, ball=(hip, r_leg))
             ct[Et] = np.median(prgb[ndi.binary_erosion(th, iterations=6)], axis=0)   # под подолом — ровный цвет штанины
+            if sp:                       # Wren: бедро голое — под юбкой цвет кожи верхних 40 px бедра, не сапога
+                ty0 = np.nonzero(th.any(1))[0].min()
+                ct[Et] = np.median(prgb[ndi.binary_erosion(th, iterations=4) & (gy < ty0 + 40)], axis=0)
             Eb, cb = extend(prgb, th, inside(sn, th), np.array([0.0, 1.0]), 400, gap=4, ball=(knee, r_leg))
             rgb_t = prgb.copy(); rgb_t[Et] = ct[Et]; rgb_t[Eb] = cb[Eb]
             al_t = np.where(th, pal, 0); al_t[Et | Eb] = 255
@@ -500,13 +568,27 @@ def main():
             lp['hip'] = hip
             lp['len_thigh'] = float(knee[1] - hip_y)
 
+    # изнанка юбки (Wren): за ногами, в области бёдер (legm) выше нижнего края юбки — тёмный цвет юбки; при повороте
+    # бедра вместо фона в юбке видна изнанка. В покое закрыта бёдрами. Пивот — пивот торса (рантайм копирует его позу).
+    if sp:
+        skirt_px = torso_m & (gy >= sp['y0'])
+        env = np.array([np.nonzero(skirt_px[:, x])[0].max() if skirt_px[:, x].any() else 0 for x in range(W)], float)
+        env = ndi.median_filter(ndi.maximum_filter1d(env, 9), 5)
+        env = np.minimum(env, sp['y0'] + 190)      # обрывки контура между сапогами — не юбка
+        lin = legm & (gy <= env[None, :]) & (gy >= sp['y0'])
+        lin = ndi.binary_dilation(lin, iterations=6) & (gy >= sp['y0']) & (gy <= env[None, :] + 4)
+        lin = ndi.binary_opening(lin, iterations=8)   # узкие столбики у кончиков перьев при повороте бедра торчат из юбки
+        rgb_l = np.zeros_like(prgb); rgb_l[...] = np.median(prgb[skirt_px], axis=0) * 0.5
     # опора и торс
     ys, xs = np.nonzero(pa)
     foot = np.array([(xs[ys > ys.max() - 60].min() + xs[ys > ys.max() - 60].max()) / 2, ys.max() - 4.0])
     hipc = waist_c if robe else np.array([(leg_pts['L']['hip'][0] + leg_pts['R']['hip'][0]) / 2, hip_y])
+    if sp:
+        part('skirt_back', rgb_l, np.where(lin, 255, 0), hipc, 'root')
     for side in ('L', 'R'):
         leg_pts[side]['len_shin'] = float(foot[1] - leg_pts[side]['knee'][1])
-    part('torso', T[..., :3], np.where(torso_m, ta, 0), hipc, 'root')
+    # island: у Wren перья юбки сзади видны между бёдрами отдельным островком — не выкидывать
+    part('torso', T[..., :3], np.where(torso_m, ta, 0), hipc, 'root', island=400 if sp else None)
     part('head', Hd[..., :3], Hd[..., 3], neck, 'torso')
     for emo in ('blink', 'hurt', 'joy'):
         X = img[f'head_{emo}']
@@ -549,9 +631,12 @@ def main():
         print(f'align hair_back   → pose   : сдвиг ({dx:+d},{dy:+d}) px, разница {d0:.2f} → {d:.2f}' + ('  ВЫРОВНЕНО' if shifted else ''))
         part('hair_back', Hb[..., :3], Hb[..., 3], neck, 'root')
     # посох: отдельная картинка (вертикально); длина и хват из cfg, точка хвата — в центр кулака, наклон — по часовой
-    if 'staff' in cfg:
-        st = cfg['staff']
-        Sf = load('staff', st['file'])
+    # лук (Thorne) — так же, плюс концы (tips: верх и низ палки — средний x верхних/нижних 2% высоты) для тетивы
+    for key in ('staff', 'bow', 'bow_alt'):
+        if key not in cfg:
+            continue
+        st = cfg[key]
+        Sf = load(key, st['file'])
         sim = Image.fromarray(np.clip(Sf, 0, 255).astype(np.uint8)).crop(bbox_of(Sf[..., 3]))
         sim = premult_resize(sim, st['length'] / sim.height)
         sa_ = np.asarray(sim)[..., 3]
@@ -559,39 +644,78 @@ def main():
         row = np.nonzero(sa_[gyy] > 128)[0]
         gxx = (row.min() + row.max()) / 2
         cx, cy = st['center']
+        ox, oy = int(round(cx - gxx)), int(round(cy - gyy))
         canvas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-        canvas.alpha_composite(sim, (int(round(cx - gxx)), int(round(cy - gyy))))
+        canvas.alpha_composite(sim, (ox, oy))
         canvas = canvas.convert('RGBa').rotate(-st['angle'], resample=Image.BICUBIC, center=(cx, cy)).convert('RGBA')
         Sa = np.asarray(canvas).astype(np.float32)
-        part('staff', Sa[..., :3], Sa[..., 3], (cx, cy), f"arm{st['arm']}_hand")
+        extra = None
+        if key != 'staff':
+            n_ = max(4, int(0.02 * sim.height))
+            tips = []
+            for rows in (range(0, n_), range(sim.height - n_, sim.height)):
+                ys_, xs_ = np.nonzero(sa_[list(rows)] > 128)
+                tx, ty = xs_.mean() + ox, (ys_.mean() + rows[0]) + oy
+                an = np.deg2rad(st['angle'])            # rotate(-angle) — по часовой вокруг (cx, cy)
+                tips.append([cx + (tx - cx) * np.cos(an) - (ty - cy) * np.sin(an), cy + (tx - cx) * np.sin(an) + (ty - cy) * np.cos(an)])
+            extra = dict(tips=tips)
+        part(key, Sa[..., :3], Sa[..., 3], (cx, cy), f"arm{st['arm']}_hand",
+             alt_of='bow' if key == 'bow_alt' else None, extra=extra)
+    # гримуар (Wren): closed + open (alt), своя канва — массивы части со смещением off; пивот — центр закрытой книги
+    if 'grimoire' in cfg:
+        gc = cfg['grimoire']
+        G = {k: load(f'grimoire_{k}', gc[k]) for k in ('closed', 'open')}
+        bc = bbox_of(G['closed'][..., 3])
+        k_ = gc['width'] / (bc[2] - bc[0])
+        cx, cy = gc['center']
+        ccx, ccy = (bc[0] + bc[2]) / 2, (bc[1] + bc[3]) / 2     # центр закрытой — в (cx, cy); open — с той же канвы
+        for k in ('closed', 'open'):
+            im_ = premult_resize(Image.fromarray(np.clip(G[k], 0, 255).astype(np.uint8)), k_)
+            ar = np.asarray(im_).astype(np.float32)
+            part('grimoire' if k == 'closed' else 'grimoire_open', ar[..., :3], ar[..., 3], (cx, cy), 'root',
+                 alt_of='grimoire' if k == 'open' else None, off=(cx - ccx * k_, cy - ccy * k_))
 
     # --- 6. сохранение
     pivots_src = {'root': foot}
     for k, p in parts.items():
         pivots_src[k] = p['pivot']
+    meta = save_parts(a, parts, pivots_src, S)
+    premult_resize(Image.fromarray(np.clip(P, 0, 255).astype(np.uint8)), S).save(os.path.join(a.out, f'{a.hero}_ref.png'))
+    rest_of_main(a, cfg, parts, meta, S, P, H, W, foot, ys, robe, arm_pts, leg_pts, neck, hipc, split, align, cut)
+
+
+def save_parts(a, parts, pivots_src, S):
+    """Части → PNG (масштаб S, обрезка по bbox) и meta: пивот (px текстуры), at (сдвиг от пивота родителя), box (px исходника)."""
     meta = {}
     for key, p in parts.items():
-        rgba = np.zeros((H, W, 4), np.uint8)
+        Hp, Wp = p['alpha'].shape
+        rgba = np.zeros((Hp, Wp, 4), np.uint8)
         rgba[..., :3] = np.clip(p['rgb'], 0, 255).astype(np.uint8)
         al = np.clip(p['alpha'], 0, 255)
         lab_, n_ = ndi.label(al > 0)                  # островки — убрать
         if n_ > 1:
             sz_ = ndi.sum(al > 0, lab_, range(1, n_ + 1))
-            keep = [i + 1 for i, v in enumerate(sz_) if v >= max(60, 0.02 * sz_.max())]
+            keep = [i + 1 for i, v in enumerate(sz_) if v >= (p.get('island') or max(60, 0.02 * sz_.max()))]
             al = np.where(np.isin(lab_, keep), al, 0)
         rgba[..., 3] = al.astype(np.uint8)
-        box = bbox_of(rgba[..., 3])
-        small = premult_resize(Image.fromarray(rgba).crop(box), S)
+        box0 = bbox_of(rgba[..., 3])
+        small = premult_resize(Image.fromarray(rgba).crop(box0), S)
         name = f'{a.hero}_{key}'
         small.save(os.path.join(a.out, name + '.png'))
+        ox, oy = p.get('off', (0, 0))
+        box = [box0[0] + ox, box0[1] + oy, box0[2] + ox, box0[3] + oy]     # px исходника (канва pose)
         pv = p['pivot']
         parent = p['parent']
-        meta[key] = dict(texture=name, size=list(small.size), box=[int(v) for v in box],
-                         pivot=[round((pv[0] - box[0]) * S, 1), round((pv[1] - box[1]) * S, 1)],
+        tx = lambda q: [round((q[0] - box[0]) * S, 1), round((q[1] - box[1]) * S, 1)]  # noqa: E731
+        meta[key] = dict(texture=name, size=list(small.size), box=[int(round(v)) for v in box],
+                         pivot=tx(pv),
                          parent=parent, at=[round((pv[0] - pivots_src[parent][0]) * S, 1), round((pv[1] - pivots_src[parent][1]) * S, 1)],
-                         **({'altOf': p['alt_of']} if p['alt_of'] else {}))
-    premult_resize(Image.fromarray(np.clip(P, 0, 255).astype(np.uint8)), S).save(os.path.join(a.out, f'{a.hero}_ref.png'))
+                         **({'altOf': p['alt_of']} if p['alt_of'] else {}),
+                         **{k: [tx(q) for q in v] for k, v in p.get('extra', {}).items()})
+    return meta
 
+
+def rest_of_main(a, cfg, parts, meta, S, P, H, W, foot, ys, robe, arm_pts, leg_pts, neck, hipc, split, align, cut):
     # порядок отрисовки внутри каждого родителя ('self' — его собственная картинка); L — ближние рука и нога
     draw = dict(root=['legR_thigh', 'legL_thigh', 'torso'],
                 legR_thigh=['self', 'legR_shin'], legL_thigh=['self', 'legL_shin'],
@@ -603,10 +727,15 @@ def main():
     if cfg.get('fore_under'):          # рукав-колокол над предплечьем
         for sd in 'LR':
             draw[f'arm{sd}_upper'] = [f'arm{sd}_fore', 'self']
-    if 'staff' in parts:               # посох за кулаком
-        draw[parts['staff']['parent']] = ['staff', 'self']
+    for k in ('staff', 'bow'):         # посох и лук за кулаком
+        if k in parts:
+            draw[parts[k]['parent']] = [k, 'self']
+    if 'grimoire' in parts:            # гримуар парит за телом
+        draw['root'] = ['grimoire'] + draw['root']
     if 'hair_back' in parts:
         draw['root'] = ['hair_back'] + draw['root']
+    if 'skirt_back' in parts:          # изнанка юбки — за ногами
+        draw['root'] = ['skirt_back'] + draw['root']
     if 'cape' in parts:
         draw['root'] = ['cape'] + draw['root']
     if 'shield' in parts:
@@ -635,6 +764,59 @@ def main():
         debug_out(a, data, parts, P, H, W, cfg, cut)
 
 
+def flyer(a, cfg):
+    """Архетип «летун» (Nyx): тело (+ моргание) и одно крыло на своей канве. Крыло R — как нарисовано (корень — нижний
+    левый край крыла), L — зеркало и темнее (дальнее); оба за телом. Пивоты: тело — центр масс силуэта, крылья — корень."""
+    S = cfg['S']
+    base = cfg['files']
+
+    def load(name):
+        im, _, _, _ = cutout(f'{base}_{name}.png')
+        return np.asarray(im).astype(np.float32).copy()
+    B, Bb, Wg = load('body'), load('body_blink'), load('wing')
+    ba = B[..., 3] > 128
+    d, dy, dx = best_shift(B, Bb, ndi.binary_dilation(ba, iterations=4))
+    d0 = float(np.abs(comp_white(B) - comp_white(Bb)).mean(2)[ndi.binary_dilation(ba, iterations=4)].mean())
+    print(f'align body_blink  → body   : сдвиг ({dx:+d},{dy:+d}) px, разница {d0:.2f} → {d:.2f}')
+    if max(abs(dx), abs(dy)) > 2:
+        Bb = np.roll(Bb, (dy, dx), (0, 1))
+    # центр тела — по пушистому шару без усиков: центр масс нижних 75% силуэта
+    ys, xs = np.nonzero(ba)
+    lo = ys > ys.min() + 0.25 * (ys.max() - ys.min())
+    c = np.array([xs[lo].mean(), ys[lo].mean()])
+    parts = {}
+    parts['body'] = dict(rgb=B[..., :3], alpha=B[..., 3], pivot=c, parent='root', alt_of=None)
+    parts['body_blink'] = dict(rgb=Bb[..., :3], alpha=Bb[..., 3], pivot=c, parent='root', alt_of='body')
+    # крыло: масштаб wing_k, корень (нижний левый край: max(y − x)) — в точку c + root
+    wim = premult_resize(Image.fromarray(np.clip(Wg, 0, 255).astype(np.uint8)), cfg['wing_k'])
+    wa = np.asarray(wim).astype(np.float32)
+    wy, wx = np.nonzero(wa[..., 3] > 128)
+    i = np.argmax(wy - wx)
+    rt = np.array([wx[i] + 6.0, wy[i] - 6.0])               # чуть внутрь крыла
+    att = c + np.array(cfg['root'], float)
+    parts['wingR'] = dict(rgb=wa[..., :3], alpha=wa[..., 3], pivot=att, parent='root', alt_of=None, off=att - rt)
+    wm = wa[:, ::-1].copy()
+    wm[..., :3] *= cfg['far_dark']
+    attL = c + np.array([-cfg['root'][0], cfg['root'][1]], float)
+    rtL = np.array([wa.shape[1] - 1 - rt[0], rt[1]])
+    parts['wingL'] = dict(rgb=wm[..., :3], alpha=wm[..., 3], pivot=attL, parent='root', alt_of=None, off=attL - rtL)
+    pivots_src = {'root': c}
+    for k, p in parts.items():
+        pivots_src[k] = p['pivot']
+    meta = save_parts(a, parts, pivots_src, S)
+    premult_resize(Image.fromarray(np.clip(B, 0, 255).astype(np.uint8)), S).save(os.path.join(a.out, f'{a.hero}_ref.png'))
+    sc = lambda v: round(float(v) * S, 1)  # noqa: E731
+    data = dict(id=a.hero, archetype='flyer', S=S, dir=a.out.replace('\\', '/') + '/',
+                ref=dict(texture=f'{a.hero}_ref', foot=[sc(c[0]), sc(c[1])]),
+                draw=dict(root=['wingL', 'wingR', 'body']), parts=meta,
+                height=sc(ys.max() - ys.min()), align=dict(body_blink=dict(to='body', dx=dx, dy=dy, diff=round(d0, 2), diff_best=round(d, 2))))
+    path = os.path.join(a.rig_out, f'{a.hero}.js')
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(f'// Сгенерировано: python tools/cut_hero2.py {a.hero}. Не править руками — перезапустить команду.\n')
+        f.write(f'export default {json.dumps(data, ensure_ascii=False, indent=1)};\n')
+    print('rig2 →', path, '| центр тела', c.round(1).tolist(), '| корень крыла', rt.round(1).tolist())
+
+
 def debug_out(a, data, parts, P, H, W, cfg, cut):
     """Сборка в покое против pose: карта разницы; части на сером; линии разреза поверх pose."""
     from PIL import ImageDraw
@@ -661,10 +843,10 @@ def debug_out(a, data, parts, P, H, W, cfg, cut):
             bg.alpha_composite(im, (box[0], box[1]))
         bg.convert('RGB').save(os.path.join(a.debug, f'{a.hero}_{name}.png'))
         if name == 'assembled':
-            if any(k in ('shield', 'cape', 'staff') for k in seq):   # на pose их нет — разница без них
+            if any(k in ('shield', 'cape', 'staff', 'bow', 'grimoire') for k in seq):   # на pose их нет — разница без них
                 bg = Image.new('RGBA', (W, H), bgc)
                 for k in seq:
-                    if k not in ('shield', 'cape', 'staff'):
+                    if k not in ('shield', 'cape', 'staff', 'bow', 'grimoire'):
                         im, box = big(k)
                         bg.alpha_composite(im, (box[0], box[1]))
             pose = Image.new('RGBA', (W, H), (255, 255, 255, 255)); pose.alpha_composite(Image.fromarray(np.clip(P, 0, 255).astype(np.uint8)))

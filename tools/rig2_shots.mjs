@@ -81,6 +81,20 @@ const shot = async (name, opts) => {
   if (errors.length) fail(errors[0]);
 };
 
+// летун (Nyx): свой стенд — покой, моргание, взмахи вверх/вниз, сложенные крылья
+if (await ev("rig2Lab.rd.archetype === 'flyer'")) {
+  await shot('fly_rest', { label: 'покой' });
+  await shot('fly_ref', { ref: true, label: 'покой + body 50%' });
+  await shot('fly_blink', { face: 'blink', label: 'моргание' });
+  await shot('fly_up', { fly: { wing: -22, fold: 0.3, sy: -0.035, y: -4 }, label: 'крылья вверх' });
+  await shot('fly_down', { fly: { wing: 30, fold: 0, sy: 0.04, y: 3 }, label: 'крылья вниз' });
+  await shot('fly_fold', { fly: { wing: 0, fold: 1 }, label: 'крылья ребром' });
+  writeFileSync(join(OUT, 'shots.json'), JSON.stringify(shots, null, 1));
+  console.log(`кадров: ${shots.length} → ${OUT}`);
+  if (errors.length) fail(errors[0]);
+  cleanup();
+  process.exit(0);
+}
 // покой и референс
 await shot('rest', { label: 'покой' });
 await shot('rest_ref', { ref: true, label: 'покой + pose 50%' });
@@ -106,6 +120,27 @@ if (await ev('!!rig2Lab.rig.nodes.shield')) {
 if (await ev('!!rig2Lab.rig.nodes.staff')) {
   await shot('act_staff', { pose: 'castPush', hands: 'open', label: 'каст с посохом' });
   await shot('rest_nostaff', { shield: false, label: 'покой без посоха' });
+}
+// лук (Thorne): взять тетиву, натяжение, отпуск (дрожь тетивы), лук alt, без лука
+if (await ev('!!rig2Lab.rig.nodes.bow')) {
+  await shot('act_bow_nock', { pose: 'bowNock', label: 'лук: взять тетиву' });
+  await shot('act_bow_draw', { pose: 'bowDraw', label: 'лук: натяжение' });
+  await shot('act_bow_release', { pose: { armR: [-74, -6, 0], armL: [28, -92, 0], tr: -8, head: -2, twang: 7 }, label: 'лук: отпуск, дрожь' });
+  await shot('act_bow_draw_alt', { pose: 'bowDraw', bowAlt: true, label: 'натяжение, лук alt' });
+  await shot('rest_bow_alt', { bowAlt: true, label: 'покой, лук alt' });
+  await shot('rest_nobow', { shield: false, label: 'покой без лука' });
+  await shot('zoom_bow_draw', { pose: 'bowDraw', zoom: [1.6, 60, -420], label: 'натяжение крупно' });
+}
+// гримуар и Nyx (Wren): закрыт/открыт, каст с книгой; Nyx спереди/сзади, крылья вверх/вниз
+if (await ev('!!rig2Lab.rig.nodes.grimoire')) {
+  await shot('act_book_cast', { pose: { armL: [-70, -15, -25], armR: [-70, -15, -25], tr: 3, head: 9, by: -24, br: -8, bx: -6 }, hands: 'open', book: 'open', label: 'каст: гримуар открыт' });
+  await shot('rest_book_open', { book: 'open', label: 'гримуар открыт' });
+  await shot('rest_nobook', { shield: false, label: 'без гримуара' });
+  await shot('pet_front', { pet: 1.2, wing: 24, label: 'Nyx спереди, крылья вниз' });
+  await shot('pet_back', { pet: -1.6, wing: -20, label: 'Nyx сзади, крылья вверх' });
+  await shot('zoom_book', { zoom: [2.2, 160, -470], book: null, label: 'гримуар крупно' });
+  await shot('zoom_book_open', { zoom: [2.2, 160, -470], book: 'open', label: 'гримуар открыт' });
+  await shot('zoom_pet', { zoom: [2.2, 160, -470], pet: 0.25, wing: 24, label: 'Nyx у плеча, взмах' });
 }
 // подол и волосы сзади на пружинах: крайние качания (цель пружины ±7° подол, ±10° волосы)
 if (await ev('!!rig2Lab.rig.nodes.skirt')) {

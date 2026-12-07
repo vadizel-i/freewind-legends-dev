@@ -7,7 +7,10 @@
 //   hipY, tr, sy — опускание бёдер (px, «+» вниз), наклон торса вокруг бедра, дыхание (scaleY торса);
 //   head, headY  — наклон головы вокруг шеи и её сдвиг;
 //   armL / armR  — [плечо, локоть, запястье];  legL / legR — [бедро, колено] (или ik: стопы, см. legIK);
-//   skirt, hair  — добавка к цели пружины подола и волос сзади (архетип «подол», Naia), градусы.
+//   skirt, hair  — добавка к цели пружины подола и волос сзади (архетип «подол», Naia), градусы;
+//   bx, by, br, bs — гримуар (Wren): сдвиг (px текстуры), наклон (°), добавка к масштабу («хлопок» при открытии);
+//   nock, bend, twang, bowR — лук (Thorne): тетива к кисти ближней руки (0…1), изгиб лука (0…1), дрожь тетивы (px),
+//                  наклон лука от вертикали (°). Тетива — Graphics от концов лука (data.parts.bow.tips).
 // Подол (skirt) и волосы сзади (hair_back) — на пружинах: догоняют цель (наклон торса / головы + шаг) с перелётом.
 const DEG = Math.PI / 180;
 // пружины: k — жёсткость, c — затухание (меньше 2√k — с перелётом)
@@ -16,6 +19,7 @@ const SPRING = { skirt: { k: 90, c: 9 }, hair: { k: 55, c: 6.5 } };
 export const rig2Zero = () => ({
   x: 0, y: 0, r: 0, hipY: 0, tr: 0, sy: 1, head: 0, headY: 0,
   armL: [0, 0, 0], armR: [0, 0, 0], legL: [0, 0], legR: [0, 0], skirt: 0, hair: 0,
+  bx: 0, by: 0, br: 0, bs: 0, nock: 0, bend: 0, twang: 0, bowR: 0,
 });
 
 export function rig2Mix(a, b, t) {
@@ -46,9 +50,11 @@ export class Rig2 {
     this.spr = { skirt: { a: 0, v: 0 }, hair: { a: 0, v: 0 } };
     this.snap = true;
     const L = data.parts;
+    // тетива лука (Thorne): поверх всего, рисуется в координатах root
+    if (L.bow) { this.string = scene.add.graphics(); this.root.add(this.string); }
     // длины звеньев ног (px текстуры): бедро — до пивота колена, голень — от колена до подошвы
     this.leg = {};
-    for (const s of ['L', 'R']) {
+    for (const s of L.legL_thigh ? ['L', 'R'] : []) {
       const th = L[`leg${s}_thigh`], sh = L[`leg${s}_shin`];
       this.leg[s] = { hip: { x: th.at[0], y: th.at[1] }, lt: Math.hypot(sh.at[0], sh.at[1]), ls: -(th.at[1] + sh.at[1]) };
     }
@@ -98,8 +104,8 @@ export class Rig2 {
     this.root.setPosition(this.base.x + P.x * this.base.scale, this.base.y + P.y * this.base.scale).setRotation(P.r * DEG);
     const t = n.torso;
     t.c.setPosition(t.at[0], t.at[1] + P.hipY).setRotation(P.tr * DEG).setScale(1, P.sy);
-    // плащ (если есть) — за ногами, на пивоте торса: повторяет его позу
-    if (n.cape) n.cape.c.setPosition(n.cape.at[0], n.cape.at[1] + P.hipY).setRotation(P.tr * DEG).setScale(1, P.sy);
+    // плащ (Халдор) и изнанка юбки (Wren) — за ногами, на пивоте торса: повторяют его позу
+    for (const k of ['cape', 'skirt_back']) if (n[k]) n[k].c.setPosition(n[k].at[0], n[k].at[1] + P.hipY).setRotation(P.tr * DEG).setScale(1, P.sy);
     for (const s of ['L', 'R']) {
       const th = n[`leg${s}_thigh`];
       th.c.setPosition(th.at[0], th.at[1] + P.hipY).setRotation(P[`leg${s}`][0] * DEG);
@@ -129,6 +135,56 @@ export class Rig2 {
       const acc = P.tr + P[`arm${side}`][0] + P[`arm${side}`][1] + P[`arm${side}`][2];
       n.staff.c.setRotation(-1.2 * acc * DEG);
     }
+    // гримуар (Wren): парит у дальнего плеча, за телом; бёдра опускаются — он чуть следом
+    if (n.grimoire) {
+      n.grimoire.c.setPosition(n.grimoire.at[0] + (P.bx ?? 0), n.grimoire.at[1] + (P.by ?? 0) + P.hipY * 0.4)
+        .setRotation((P.br ?? 0) * DEG).setScale(1 + (P.bs ?? 0));
+    }
+    if (n.bow) this.applyBow(P);
     this.snap = false;
+  }
+
+  // Лук (ребёнок кисти дальней руки): держится вертикально (гасит поворот руки и торса), изгиб — растяжение по x;
+  // тетива — от концов лука к кисти ближней руки (nock), с дрожью поперёк (twang)
+  applyBow(P) {
+    const n = this.nodes, side = this.data.parts.bow.parent.slice(3, 4);
+    const acc = P.tr + P[`arm${side}`][0] + P[`arm${side}`][1] + P[`arm${side}`][2];
+    const bend = P.bend ?? 0;
+    n.bow.c.setRotation((-acc + (P.bowR ?? 0)) * DEG).setScale(1 + 0.22 * bend, 1 - 0.035 * bend);
+    const g = this.string;
+    g.clear();
+    if (!n.bow.c.visible) return;
+    const inv = this.root.getWorldTransformMatrix();
+    const toRoot = (node, x, y) => {
+      const w = node.c.getWorldTransformMatrix().transformPoint(x, y);
+      return inv.applyInverse(w.x, w.y);
+    };
+    const p = this.data.parts[n.bow.cur];
+    const [t1, t2] = p.tips.map(([x, y]) => toRoot(n.bow, x - p.pivot[0], y - p.pivot[1]));
+    const h = n.armL_hand.img;
+    const H = toRoot(n.armL_hand, (0.5 - h.originX) * h.width, (0.5 - h.originY) * h.height);
+    const mx = (t1.x + t2.x) / 2, my = (t1.y + t2.y) / 2;
+    const k = Phaser.Math.Clamp(P.nock ?? 0, 0, 1);
+    const len = Math.hypot(t2.x - t1.x, t2.y - t1.y) || 1;
+    const nx = -(t2.y - t1.y) / len, ny = (t2.x - t1.x) / len;
+    const qx = mx + (H.x - mx) * k + nx * (P.twang ?? 0), qy = my + (H.y - my) * k + ny * (P.twang ?? 0);
+    g.lineStyle(2.4, 0x4a3a2a, 0.95).beginPath().moveTo(t1.x, t1.y).lineTo(qx, qy).lineTo(t2.x, t2.y).strokePath();
+    g.lineStyle(1, 0xe8dcc0, 0.6).beginPath().moveTo(t1.x, t1.y).lineTo(qx, qy).lineTo(t2.x, t2.y).strokePath();
+  }
+}
+
+// Архетип «летун» (Nyx, Л1c-2): тело (+ моргание) и два крыла за телом (дальнее — зеркало, темнее).
+// Поза: x, y, r — сдвиг и наклон (root — центр тела); wing — взмах (°, «+» — крылья вниз), fold — сложение крыла
+// (0…1, scaleX — «ребро» в перспективе), sy — сжатие тела (scaleY, «+» — сплющить на взмахе вниз).
+export const flyZero = () => ({ x: 0, y: 0, r: 0, wing: 0, fold: 0, sy: 0 });
+
+export class Rig2Flyer extends Rig2 {
+  apply(P) {
+    const n = this.nodes, b = this.base;
+    this.root.setPosition(b.x + P.x * b.scale, b.y + P.y * b.scale).setRotation(P.r * DEG);
+    n.body.c.setScale(1 + P.sy * 0.5, 1 - P.sy);
+    const sx = 1 - 0.45 * Phaser.Math.Clamp(P.fold, 0, 1);
+    n.wingR.c.setRotation(P.wing * DEG).setScale(sx, 1);
+    n.wingL.c.setRotation(-P.wing * DEG).setScale(sx, 1);
   }
 }

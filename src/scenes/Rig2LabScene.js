@@ -1,5 +1,5 @@
 import { RIG2 } from '../data/rig2/index.js';
-import { Rig2, rig2Zero } from '../battle/rig2.js';
+import { Rig2, Rig2Flyer, rig2Zero, flyZero } from '../battle/rig2.js';
 import { viewH } from '../view.js';
 
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
@@ -30,6 +30,10 @@ const POSES = {
   kneel: { hipY: 128, tr: 6, head: 7, footR: [70, 0], footL: [-115, -14], armL: [-12, -30, 0], armR: [-35, -60, 0] },
   fallBuckle: { hipY: 40, tr: -10, head: -10, armL: [20, -20, 0], armR: [20, -20, 0] },
   fallDown: { r: -86, y: -58, x: 330, hipY: 30, tr: -6, head: -12, armL: [60, -10, 0], armR: [40, -30, 0], footL: [20, -20], footR: [40, -10] },
+  // лук (Thorne, Л1c-2): дальняя рука (R) с луком вперёд, ближняя (L) берёт тетиву у лука → тянет к груди → отпускает
+  bowNock: { armR: [-84, -4, 0], armL: [-78, -28, 0], tr: -2, head: 2, nock: 0.15 },
+  bowDraw: { armR: [-86, -2, 0], armL: [50, -124, 0], tr: -5, head: 3, nock: 1, bend: 1, hipY: 4 },
+  bowRelease: { armR: [-74, -6, 0], armL: [28, -92, 0], tr: -8, head: -2, nock: 0, bend: 0 },
   hurt: { tr: -5, head: -8, armL: [12, -25, 0], armR: [12, -25, 0], hipY: 6 },
   joy: { tr: -2, head: -6, y: -14, armL: [-30, -50, 0], armR: [-30, -50, 0] },
 };
@@ -59,6 +63,16 @@ export const JOINTS = [
   { id: 'knee', label: 'колено +110°', pose: { legL: [-50, 110], legR: [-50, 110] }, zoom: [1.8, 0, -170] },
 ];
 
+// Спутник-летун: парит вокруг героя (Л1c-2)
+const COMPANION = { wren: 'nyx' };
+
+// Летун: парение (покачивание) и взмахи; fast — быстрые взмахи (рывок). ph — фаза взмаха (рад)
+function flyPose(t, fast = false) {
+  const f = fast ? 9 : 5.5, ph = t * Math.PI * 2 * f;
+  return { ...flyZero(), y: -5 * Math.sin(t * 2.6) - 3 * Math.cos(ph), wing: (fast ? 30 : 22) * Math.sin(ph),
+    fold: 0.3 * (0.5 + 0.5 * Math.sin(ph + Math.PI / 2)), sy: 0.035 * Math.sin(ph) };
+}
+
 // ?lab&rig2=<id> — стенд рига v2 (docs/TASK_rig2_test.md): покой, моргание, эмоции, взгляд, ходьба, кулак, каст,
 // присед, колено, падение, крайние углы суставов, референс поверх. &still — без дыхания и моргания (кадры).
 export class Rig2LabScene extends Phaser.Scene {
@@ -67,13 +81,15 @@ export class Rig2LabScene extends Phaser.Scene {
   init() {
     this.id = PARAMS.get('rig2') || 'aren4';
     this.rd = RIG2[this.id];        // не this.rd: это DataManager сцены
+    this.cd = RIG2[COMPANION[this.id]] ?? null;   // спутник-летун (Nyx у Wren)
   }
 
   preload() {
-    const d = this.rd;
-    if (!d) return;
-    for (const p of [...Object.values(d.parts).map((x) => x.texture), d.ref.texture]) {
-      if (!this.textures.exists(p)) this.load.image(p, `${d.dir}${p}.png`);
+    for (const d of [this.rd, this.cd]) {
+      if (!d) continue;
+      for (const p of [...Object.values(d.parts).map((x) => x.texture), d.ref.texture]) {
+        if (!this.textures.exists(p)) this.load.image(p, `${d.dir}${p}.png`);
+      }
     }
   }
 
@@ -85,7 +101,10 @@ export class Rig2LabScene extends Phaser.Scene {
     }
     this.W = W; this.H = H;
     this.still = PARAMS.has('still');
-    this.footY = H - 300;
+    window.rig2Lab = this;     // для tools/rig2_shots.mjs
+    if (this.rd.archetype === 'flyer') { this.createFlyer(); return; }
+    // лишние ряды кнопок (лук, спутник) — фигура выше, чтобы стопы не уходили под кнопки
+    this.footY = H - 300 - 66 * ((this.rd.parts.bow ? 1 : 0) + (this.cd ? 1 : 0));
     this.footX = W / 2 - 20;
     // фон: трава, затемнение низа (кодом)
     const g = this.add.graphics();
@@ -93,6 +112,14 @@ export class Rig2LabScene extends Phaser.Scene {
     this.shadow = this.add.graphics().fillStyle(0x5e563c, 0.35).fillEllipse(this.footX, this.footY + 4, 260, 46);
 
     this.rig = new Rig2(this, this.rd, this.footX, this.footY, 1);
+    this.rig.root.setDepth(1);
+    if (this.cd) {             // спутник: ниже/выше героя по глубине — за телом на дальней половине круга
+      this.pet = new Rig2Flyer(this, this.cd, this.footX, this.footY, 1);
+      this.petOn = true;
+      this.petAng = null;      // null — летает сам; число — фаза круга (кадры)
+      this.petWing = null;
+    }
+    this.book = null;          // гримуар: 'open' | null
     this.ref = this.add.image(this.footX, this.footY, this.rd.ref.texture).setAlpha(0.5).setVisible(false);
     const rs = this.textures.get(this.rd.ref.texture).getSourceImage();
     this.ref.setOrigin(this.rd.ref.foot[0] / rs.width, this.rd.ref.foot[1] / rs.height);
@@ -115,7 +142,45 @@ export class Rig2LabScene extends Phaser.Scene {
       if (!over.length && p.y < this.footY + 40) this.target.setPosition(p.worldX, p.worldY);
     });
     this.setLabel('покой');
-    window.rig2Lab = this;     // для tools/rig2_shots.mjs
+  }
+
+  // ?lab&rig2=nyx — летун один, крупно: парение, быстрые взмахи, моргание
+  createFlyer() {
+    const { W, H } = this;
+    this.add.graphics().fillGradientStyle(0xb1a944, 0xb1a944, 0x8b773a, 0x8b773a, 1).fillRect(0, 0, W, H);
+    this.shadow = this.add.graphics().fillStyle(0x5e563c, 0.3).fillEllipse(W / 2, H * 0.62, 150, 30);
+    this.rig = new Rig2Flyer(this, this.rd, W / 2, H * 0.4, 2.4);
+    this.ref = this.add.image(W / 2, H * 0.4, this.rd.ref.texture).setScale(2.4).setAlpha(0.5).setVisible(false);
+    const rs = this.textures.get(this.rd.ref.texture).getSourceImage();
+    this.ref.setOrigin(this.rd.ref.foot[0] / rs.width, this.rd.ref.foot[1] / rs.height);
+    this.fast = false; this.fixed = null; this.face = null; this.blinkAt = 0; this.blinkUntil = 0; this.t0 = this.time.now;
+    this.label = this.add.text(16, 14, '', { fontFamily: FONT, fontSize: '24px', color: '#3b3428', backgroundColor: '#f3e6c4cc', padding: { x: 8, y: 4 } });
+    this.makeRows([[['парение', () => { this.fast = false; this.fixed = null; this.setLabel('парение'); }],
+      ['взмахи', () => { this.fast = true; this.fixed = null; this.setLabel('быстрые взмахи'); }],
+      ['моргание', () => { this.blinkUntil = this.time.now + 400; }], ['реф 50%', () => this.ref.setVisible(!this.ref.visible)]]]);
+    this.setLabel('парение');
+  }
+
+  updateFlyer(now) {
+    const t = (now - this.t0) / 1000;
+    const P = this.fixed ?? (this.still ? flyZero() : flyPose(t, this.fast));
+    if (!this.still && now > this.blinkAt) { this.blinkUntil = now + 130; this.blinkAt = now + Phaser.Math.Between(2000, 5000); }
+    this.rig.setAlt('body', this.face ?? (now < this.blinkUntil ? 'blink' : null));
+    this.rig.apply(P);
+  }
+
+  // Спутник: круг вокруг верха героя (px текстуры героя от опоры), за телом на дальней (верхней) половине
+  updatePet(t) {
+    const d = this.rd, b = this.rig.base, ang = this.petAng ?? t * Math.PI * 2 / 4.6;
+    const lx = 10 + 175 * Math.cos(ang), ly = -d.height * 0.66 + 55 * Math.sin(ang);
+    const front = Math.sin(ang) > 0, ds = 0.9 + 0.12 * Math.sin(ang);
+    const pb = this.pet.base;
+    pb.x = b.x + lx * b.scale; pb.y = b.y + ly * b.scale; pb.scale = b.scale * ds;
+    this.pet.root.setScale(pb.scale).setDepth(front ? 2 : 0.5).setVisible(this.petOn);
+    const P = this.still || this.petAng !== null ? { ...flyZero(), wing: this.petWing ?? 0 } : flyPose(t);
+    P.r = -9 * Math.sin(ang) * (this.petAng === null ? 1 : 0) + (this.petAng === null ? 0 : 0);
+    this.pet.setAlt('body', !this.still && this.petAng === null && Math.sin(t * 0.9) > 0.985 ? 'blink' : null);
+    this.pet.apply(P);
   }
 
   makeButtons() {
@@ -125,9 +190,18 @@ export class Rig2LabScene extends Phaser.Scene {
       [['боль', () => this.emote('hurt')], ['радость', () => this.emote('joy')], ['взгляд', () => { this.look = !this.look; this.setLabel(this.look ? 'взгляд на цель (тап — двинуть цель)' : 'взгляд выкл'); }],
         ['суставы', () => this.nextJoint()]],
       [['реф 50%', () => this.ref.setVisible(!this.ref.visible)], ['зум ×2', () => this.toggleZoom()],
-        ...(this.rig.nodes.shield ? [['щит', () => this.setShield(!this.rig.nodes.shield.c.visible)]] : []),
-        ...(this.rig.nodes.staff ? [['посох', () => this.setShield(!this.rig.nodes.staff.c.visible)]] : [])],
+        ...[['shield', 'щит'], ['staff', 'посох'], ['bow', 'лук'], ['grimoire', 'гримуар']].filter(([k]) => this.rig.nodes[k])
+          .map(([k, txt]) => [txt, () => this.setShield(!this.rig.nodes[k].c.visible)])],
     ];
+    if (this.rig.nodes.bow) {
+      rows.push([['натяжение', () => this.bowDraw()], ['выстрел', () => this.bowShoot()],
+        ['лук alt', () => { const n = this.rig.nodes.bow; this.rig.setAlt('bow', n.cur === 'bow' ? 'alt' : null); this.setLabel(`лук: ${n.cur}`); }]]);
+    }
+    if (this.pet) rows.push([['Nyx', () => { this.petOn = !this.petOn; }], ['книга', () => this.toggleBook()]]);
+    this.makeRows(rows);
+  }
+
+  makeRows(rows) {
     const bw = 166, bh = 56, gap = 10, x0 = (this.W - (bw * 4 + gap * 3)) / 2;
     const y0 = this.H - rows.length * (bh + gap) - 8;
     rows.forEach((row, r) => row.forEach(([txt, fn], c) => {
@@ -140,9 +214,30 @@ export class Rig2LabScene extends Phaser.Scene {
   }
 
   // Предмет в руке: щит (Халдор) или посох (Naia); с посохом дальняя рука (R) не раскрывает ладонь
-  setShield(on) { this.rig.nodes.shield?.c.setVisible(on); this.rig.nodes.staff?.c.setVisible(on); }
+  // (+ лук Thorne, гримуар Wren — Л1c-2)
+  setShield(on) { for (const k of ['shield', 'staff', 'bow', 'grimoire']) this.rig.nodes[k]?.c.setVisible(on); }
 
-  staffOn() { return !!this.rig.nodes.staff?.c.visible; }
+  staffOn() { return !!(this.rig.nodes.staff?.c.visible || this.rig.nodes.bow?.c.visible); }
+
+  toggleBook() {
+    this.setBook(this.book ? null : 'open');
+    this.setLabel(`гримуар: ${this.book ?? 'закрыт'}`);
+  }
+
+  setBook(v) { this.book = v; this.rig.setAlt('grimoire', v); }
+
+  // Лук: взять тетиву у лука — натянуть — держать
+  bowDraw() {
+    this.play('лук: натяжение (держит)', [[0, {}], [260, POSES.bowNock], [700, POSES.bowDraw], [1700, POSES.bowDraw], [2100, {}]]);
+  }
+
+  // Выстрел: натяжение → отпустить (тетива к луку, дрожь), отдача: рука с луком назад, ближняя улетает назад
+  bowShoot() {
+    const R = POSES.bowRelease, D = POSES.bowDraw;
+    this.play('лук: выстрел и отдача', [[0, {}], [260, POSES.bowNock], [650, D], [900, D],
+      [940, { ...R, twang: 9 }], [990, { ...R, twang: -6 }], [1040, { ...R, twang: 3.5 }], [1090, { ...R, twang: -1.5 }],
+      [1300, { ...R, armL: [20, -80, 0] }], [1700, {}]]);
+  }
 
   setHands(alt) {
     this.rig.setAlt('armL_hand', alt);
@@ -153,6 +248,7 @@ export class Rig2LabScene extends Phaser.Scene {
 
   setMode(m) {
     this.mode = m; this.fixed = null; this.track = null; this.face = null;
+    if (this.pet) { this.petAng = null; this.petWing = null; }
     this.rig.setAlt('armL_hand'); this.rig.setAlt('armR_hand');
     this.setLabel(m === 'walk' ? 'ходьба' : 'покой');
   }
@@ -204,8 +300,18 @@ export class Rig2LabScene extends Phaser.Scene {
 
   cast() {
     this.setHands('open');
-    this.play(this.staffOn() ? 'каст: ладонь и посох вперёд' : 'каст: открытые ладони, кивок', [[0, {}], [260, POSES.castUp], [420, POSES.castPush], [800, POSES.castPush], [1100, {}]],
-      () => { this.rig.setAlt('armL_hand'); this.rig.setAlt('armR_hand'); });
+    // гримуар (Wren): на касте сжимается и «хлопком» открывается (подмена текстуры на пике), поднимается; в конце закрывается
+    const bk = this.rig.nodes.grimoire?.c.visible;
+    const B = (o) => (bk ? o : {});
+    if (bk) {
+      this.time.delayedCall(170, () => this.setBook('open'));
+      this.time.delayedCall(960, () => this.setBook(null));
+    }
+    this.play(this.staffOn() ? 'каст: ладонь и посох вперёд' : bk ? 'каст: ладони, гримуар открывается' : 'каст: открытые ладони, кивок', [[0, {}],
+      [150, B({ bs: -0.1, by: -4 })], [260, { ...POSES.castUp, ...B({ bs: 0.16, by: -18, br: -4 }) }],
+      [420, { ...POSES.castPush, ...B({ bs: 0, by: -24, br: -8, bx: -6 }) }], [800, { ...POSES.castPush, ...B({ by: -24, br: -8, bx: -6 }) }],
+      [950, B({ bs: -0.08, by: -10 })], [1020, B({ bs: 0.06 })], [1100, {}]],
+    () => { this.rig.setAlt('armL_hand'); this.rig.setAlt('armR_hand'); });
   }
 
   crouch() {
@@ -246,8 +352,19 @@ export class Rig2LabScene extends Phaser.Scene {
 
   // Кадр для tools/rig2_shots.mjs: статичная поза, лицо, ладони, зум, реф
   // shield — щит или посох; spring — добавка к цели пружин { skirt, hair } (крайние качания подола и волос)
-  shot({ pose = {}, walk = null, face = null, hands = null, zoom = null, ref = false, shield = true, spring = null, label = '' } = {}) {
+  // book — гримуар 'open' | null; pet — фаза круга Nyx (рад) | false — скрыт; wing — взмах Nyx (°); bowAlt — лук alt
+  shot({ pose = {}, walk = null, face = null, hands = null, zoom = null, ref = false, shield = true, spring = null, label = '',
+    book = null, pet = false, wing = 0, bowAlt = false, fly = null } = {}) {
+    if (this.rd.archetype === 'flyer') {          // стенд летуна: fly — поза { wing, fold, sy, r }, face — 'blink'
+      this.fixed = { ...flyZero(), ...(fly ?? {}) };
+      this.face = face; this.ref.setVisible(ref); this.setLabel(label);
+      this.updateFlyer(this.time.now);
+      return true;
+    }
     this.track = null;
+    if (this.rig.nodes.grimoire) this.setBook(book);
+    if (this.rig.nodes.bow) this.rig.setAlt('bow', bowAlt ? 'alt' : null);
+    if (this.pet) { this.petOn = pet !== false; this.petAng = pet === false ? 0 : pet; this.petWing = wing; }
     this.setShield(shield);
     this.mode = 'idle';
     if (pose === 'kneel') pose = this.kneelPose();
@@ -267,8 +384,11 @@ export class Rig2LabScene extends Phaser.Scene {
 
   update(now) {
     if (!this.rig) return;
+    if (this.rd.archetype === 'flyer') { this.updateFlyer(now); return; }
     const t = (now - this.t0) / 1000;
     const P = zero();
+    // гримуар парит: покачивание и лёгкий наклон
+    if (!this.still && !this.fixed && this.rig.nodes.grimoire) addInto(P, { by: 6 * Math.sin(t * 2.4), br: 3 * Math.sin(t * 1.7), bx: 2 * Math.sin(t * 1.2) });
     // покой: дыхание (scaleY торса), голова чуть отстаёт, руки едва качаются
     if (!this.still && !this.fixed) {
       const br = Math.sin(t * Math.PI * 2 / 3.2);
@@ -297,5 +417,6 @@ export class Rig2LabScene extends Phaser.Scene {
     if (!this.still && now > this.blinkAt) { this.blinkUntil = now + 120; this.blinkAt = now + Phaser.Math.Between(2000, 5000); }
     this.rig.setAlt('head', this.face ?? (now < this.blinkUntil ? 'blink' : null));
     this.rig.apply({ ...P, sy: 1 + P.sy, legL: legs.L, legR: legs.R });
+    if (this.pet) this.updatePet(t);
   }
 }
