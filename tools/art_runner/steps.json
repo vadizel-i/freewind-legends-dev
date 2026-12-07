@@ -1265,6 +1265,30 @@
    "prompt": ""
   },
   {
+   "id": "thorne.E9",
+   "chat": "Thorne",
+   "type": "edit",
+   "title": "thorne: Рука натяжения лука (E9)",
+   "refs": [
+    {
+     "path": "art_in/heroes/thorne_pose.png",
+     "role": "Оригинал для правки"
+    }
+   ],
+   "prompt": "Edit the attached image.\nPRESERVE: the exact same character, position on the canvas, scale, proportions, head, face, hair, clothing, colours, outline thickness, lighting, the far arm, the legs and the background — everything except the near arm stays pixel-identical.\nCHANGE: only the near arm (on the viewer's left): raise it into an archer's draw — the elbow pulled back at shoulder height, the forearm level, the fist pinching an invisible bowstring at the cheek, in front of the shoulder covering. Keep the same sleeve, cuff, bracer and hand design and size.\nDO NOT: draw a bow, a string or an arrow; do not move, crop or rescale anything; do not change the far arm or the shoulder covering; no effects.",
+   "outputs": [
+    "art_in/heroes/thorne_draw_arm.png"
+   ],
+   "compareWith": "art_in/heroes/thorne_pose.png",
+   "check": [
+    "меняется только ближняя рука (слева)",
+    "локоть назад на высоте плеча, кулак у щеки, ПОВЕРХ листьев мантии",
+    "нет лука, тетивы и стрелы"
+   ],
+   "note": "Решение автора 07.12 (Л1c-2): натяжение к щеке. Если pose уже готов — можно делать сразу.",
+   "optional": false
+  },
+  {
    "id": "H4p",
    "chat": "Thorne",
    "type": "gen",

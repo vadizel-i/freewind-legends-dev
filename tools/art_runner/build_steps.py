@@ -127,6 +127,11 @@ C = "Thorne"
 gen("H4", C, "Thorne: 3 варианта", [A, {"path": f"{F}/haldor5_pose.png", "role": "Reference 2 — широкий герой (рост)"}], "H4",
     [f"{F}/thorne_var_{c}.png" for c in "abc"], newChat=True, choose={"label": "Какой Thorne?", "copyTo": f"{F}/thorne_pose.png"})
 chain("thorne", F, C, ["E1", "E2", "E3", "E5", "E6", "E7", "E8"])
+add(id="thorne.E9", chat=C, type="edit", title="thorne: Рука натяжения лука (E9)",
+    refs=[{"path": f"{F}/thorne_pose.png", "role": "Оригинал для правки"}], prompt=E["E9"][0],
+    outputs=[f"{F}/thorne_draw_arm.png"], compareWith=f"{F}/thorne_pose.png",
+    check=["меняется только ближняя рука (слева)", "локоть назад на высоте плеча, кулак у щеки, ПОВЕРХ листьев мантии", "нет лука, тетивы и стрелы"],
+    note="Решение автора 07.12 (Л1c-2): натяжение к щеке. Если pose уже готов — можно делать сразу.")
 gen("H4p", C, "Thorne: портрет", [{"path": f"{F}/thorne_pose.png", "role": "Reference 1 — Thorne"}], "H4p", [f"{F}/thorne_portrait.png"])
 main = H["H4i"][0]
 m = re.search(r"Запаска для пункта 3 \(на двух ногах\): «(.*?)»", htext, re.S)

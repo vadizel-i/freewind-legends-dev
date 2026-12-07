@@ -26,7 +26,7 @@ anything.»).
 | Летун | body + wing (генерация) → E5 blink по телу | 3 |
 | Капля | body → E5 blink | 2 |
 | Объект (сундук) | closed → O1 lid → O2 base_open | 3 |
-`*` — если есть: длинные волосы/коса (E4), открытые ладони у магов и лидера (E8), боль у уникальных мобов (E6),
+`*` — если есть: длинные волосы/коса (E4), открытые ладони у магов и лидера (E8), рука натяжения у лучника (E9), боль у уникальных мобов (E6),
 хвост у четвероногого (Q2). Если у моба нет шеи (голова слита с телом: гриб, фонарь, капля) — E2 и E3 пропускаем,
 моргание E5 делаем по всей pose.
 
@@ -103,6 +103,17 @@ Edit the attached image.
 PRESERVE: the exact same character, pose, arm positions and angles, position on the canvas, scale, colours, outline, sleeves, cuffs, bracers and the background.
 CHANGE: only both hands — from closed fists into relaxed open hands with the palms facing forward and the fingers slightly spread, as if gently casting a spell. Each hand stays at the same place at the end of the arm and the same size.
 DO NOT: move or bend the arms; do not change anything else; no magic effects, no glow.
+```
+
+## E9. draw_arm — рука натяжения лука (к pose; только лучники)
+Решение автора 07.12 (Л1c-2, `docs/rig2_test_report.md`, Thorne): на частях ближняя рука до щеки не поднимается —
+выше локтя её закрывает накладка плеча. Из E9 режется «рука натяжения» целиком, поверх накладки, и подменяется на
+время натяжения. Лук и тетиву не рисовать — они отдельно (лук — своей картинкой, тетива — кодом).
+```
+Edit the attached image.
+PRESERVE: the exact same character, position on the canvas, scale, proportions, head, face, hair, clothing, colours, outline thickness, lighting, the far arm, the legs and the background — everything except the near arm stays pixel-identical.
+CHANGE: only the near arm (on the viewer's left): raise it into an archer's draw — the elbow pulled back at shoulder height, the forearm level, the fist pinching an invisible bowstring at the cheek, in front of the shoulder covering. Keep the same sleeve, cuff, bracer and hand design and size.
+DO NOT: draw a bow, a string or an arrow; do not move, crop or rescale anything; do not change the far arm or the shoulder covering; no effects.
 ```
 
 ---

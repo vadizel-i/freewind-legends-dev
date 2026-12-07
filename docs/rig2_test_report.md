@@ -479,6 +479,9 @@ E9 draw_arm (Thorne): Same character, same canvas and position. Change ONLY the 
 elbow back at shoulder height, forearm level, the fist pinching an invisible bowstring at the cheek, in front of the leaf mantle.
 Do not draw a bow or a string. Everything else pixel-identical.
 ```
+**Внесено 07.12 (решение автора):** `00_rig_edits.md` § E9 (текст уточнён: «тот же рукав, манжета, наруч и кисть», «не трогать
+накладку плеча»), шаг `thorne.E9` в Art Runner → `art_in/heroes/thorne_draw_arm.png`. Когда картинка будет —
+нарезка в `cut_hero2.py` (рука натяжения — новая часть, подмена на время натяжения) отдельной сессией.
 Из неё режется «рука натяжения» целиком (плечо + предплечье + кисть одним куском поверх мантии), подменяется на
 время натяжения (как `open_hands`). Без неё — оставить натяжение к поясу (читается, но не по-лучницки).
 Стрелы в арте нет — для выстрела в бою понадобится `thorne_arrow` (одна стрела сбоку) или стрела кодом.
@@ -503,4 +506,4 @@ Do not draw a bow or a string. Everything else pixel-identical.
 
 ### Можно ли запускать цепочки «маг с предметом», «летун», «лучник» как есть
 **Маг и летун — да**, правок промптов нет. **Лучник — да для тела и лука**; для натяжения к щеке — [ПРЕДЛОЖЕНИЕ] E9
-выше (решение автора), и стрела для боя.
+выше (внесено 07.12, ждёт картинки), и стрела для боя.
