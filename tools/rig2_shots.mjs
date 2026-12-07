@@ -102,6 +102,16 @@ if (await ev('!!rig2Lab.rig.nodes.shield')) {
   await shot('act_block', { pose: { armR: [-55, -75, 0], tr: 4, head: 4, hipY: 10 }, label: 'блок щитом' });
   await shot('rest_noshield', { shield: false, label: 'покой без щита' });
 }
+// посох (Naia): каст — ближняя ладонь и посох вперёд; покой без посоха
+if (await ev('!!rig2Lab.rig.nodes.staff')) {
+  await shot('act_staff', { pose: 'castPush', hands: 'open', label: 'каст с посохом' });
+  await shot('rest_nostaff', { shield: false, label: 'покой без посоха' });
+}
+// подол и волосы сзади на пружинах: крайние качания (цель пружины ±7° подол, ±10° волосы)
+if (await ev('!!rig2Lab.rig.nodes.skirt')) {
+  await shot('swing_back', { spring: { skirt: -7, hair: -10 }, label: 'подол −7°, волосы −10°' });
+  await shot('swing_fwd', { spring: { skirt: 7, hair: 10 }, label: 'подол +7°, волосы +10°' });
+}
 // стыки крупно: покой и крайние углы суставов (данные — JOINTS в Rig2LabScene.js); щит скрыт — он закрывает руку
 await shot('seam_rest_upper', { zoom: [1.8, 0, -340], shield: false, label: 'стыки: шея, плечи, локти, запястья' });
 await shot('seam_rest_lower', { zoom: [2.2, 0, -150], shield: false, label: 'стыки: подол, колени' });

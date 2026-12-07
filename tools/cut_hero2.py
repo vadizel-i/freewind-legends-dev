@@ -55,6 +55,31 @@ HEROES2 = {
         shield=dict(file='art_in/heroes/haldor5_shield.png', center=(872, 842), d=330, sx=0.8, arm='R'),
         cape=dict(file='art_in/heroes/haldor5_cape.png', dx=0, dy=0),
     ),
+    # Мира (art_in/leader/matched): как aren4 — второй облик лидера, тот же конфиг с её линиями (Л1c-1)
+    'mira4': dict(
+        S=0.44, hem=(1040, 1175), hem_rim=30, chin_y=440, arm_top_y=600,
+        arms=dict(L=dict(shoulder=[(200, 640), (300, 655), (420, 645)], elbow=[(250, 712), (430, 700)], wrist=[(200, 885), (320, 893)]),
+                  R=dict(shoulder=[(640, 645), (740, 652), (845, 632)], elbow=[(680, 728), (860, 705)], wrist=[(760, 882), (880, 890)])),
+        knee=dict(L=[(190, 1218), (360, 1218)], R=[(400, 1218), (560, 1218)]),
+        pad_h=130, shoulder_up=22, hip_up=55, ball=0.92,
+    ),
+    # Naia (art_in/heroes/matched) — архетип «подол» (Л1c-1): мантия до сапог. Торс — выше пояса (waist), подол — отдельная
+    # часть ниже пояса (пивот — середина пояса, рантайм качает её пружиной); ноги — только сапоги (по цвету), шахта сапога
+    # продлена под подол до колена, бедро — скрытая «штанина» (виден только при сильных позах). Рукав-колокол: предплечье
+    # (нижний рукав + манжета) — ПОД рукавом (fore_under), тёмная изнанка колокола остаётся в рукаве. Волосы сзади
+    # (E4, канва pose) — за всем телом, на пружине; посох — отдельная картинка, ребёнок кисти дальней руки (R).
+    'naia5': dict(
+        S=0.44, hem=(1280, 1340), chin_y=500, arm_top_y=640,
+        robe=dict(waist=[(400, 788), (680, 784)], knee_y=1250, hip_y=1060, boot_y0=1280, arm_bottom=1000),
+        fore_under=True, elbow_in=40, arm_diff=24,   # рука поверх волос: noarms дорисовал волосы похожего цвета
+        arms=dict(L=dict(shoulder=[(310, 690), (370, 675), (450, 668)], elbow=[(240, 828), (340, 846)], wrist=[(220, 900), (330, 866)]),
+                  R=dict(shoulder=[(640, 668), (700, 678), (730, 700)], elbow=[(680, 858), (800, 830)], wrist=[(740, 908), (840, 880)])),
+        knee=dict(L=[(250, 1250), (480, 1250)], R=[(540, 1250), (760, 1250)]),
+        pad_h=130, shoulder_up=22, hip_up=55, ball=0.92,
+        hair_back=dict(file='art_in/heroes/naia5_hair_back.png'),
+        # посох: длина (px исходника), хват — доля длины от верха, центр кулака, наклон (° по часовой: верх от тела)
+        staff=dict(file='art_in/heroes/naia5_staff.png', length=1150, grip=0.55, center=(797, 930), angle=6, arm='R'),
+    ),
 }
 
 
@@ -252,7 +277,10 @@ def main():
     na = img['noarms'][..., 3]
 
     # --- 2. подол: нижний край кремовой/оливковой ткани туники по столбцам (как в v1)
-    if 'hem_line' in cfg:            # подол задан ломаной (ткань куртки и штанов одного цвета)
+    robe = cfg.get('robe')
+    if robe:                         # «подол»: торс режется по поясу, всё ниже — часть skirt (см. 5р)
+        cut = line_y(robe['waist'], np.arange(W))
+    elif 'hem_line' in cfg:          # подол задан ломаной (ткань куртки и штанов одного цвета)
         cut = line_y(cfg['hem_line'], np.arange(W))
     else:
         r0, r1 = cfg['hem']
@@ -265,7 +293,16 @@ def main():
                 cut[x] = r0 + ys.max() + 1
         good = np.nonzero(np.isfinite(cut))[0]
         cut = ndi.median_filter(np.interp(np.arange(W), good, cut[good]), size=9, mode='nearest')
+        # hem_rim: под кремом — светло-коричневая кайма-изнанка подола (у Миры); тёмная штанина (r < 112) — уже не подол
+        for x in range(W) if cfg.get('hem_rim') else ():
+            y = int(round(cut[x]))
+            while y < cut[x] + cfg['hem_rim'] and y < H and ta[y, x] > 128 and T[y, x, 0] >= 112:
+                y += 1
+            cut[x] = y
+        if cfg.get('hem_rim'):
+            cut = ndi.grey_closing(ndi.median_filter(cut, size=5, mode='nearest'), size=13, mode='nearest')   # узкие провалы (щель между полами)
     hem_below = gy >= np.round(cut).astype(int)[None, :]
+    arm_cut = (gy > robe['arm_bottom']) if robe else hem_below     # руки ищем выше этой границы
 
     # --- руки: pose минус noarms — вне его силуэта и там, где noarms дорисовал бок куртки на месте рукава (цвет другой)
     nm = ndi.binary_erosion(na > 128, iterations=2)
@@ -273,8 +310,11 @@ def main():
 
     def arm_masks(X):
         xa = X[..., 3] > 128
-        repainted = ndi.binary_opening(xa & (na > 128) & (np.abs(X[..., :3] - nrgb).max(2) > 40), iterations=3)
-        A = ndi.binary_opening((xa & ~nm) | repainted, iterations=4) & ~hem_below & (gy >= cfg['arm_top_y'])
+        rp = xa & (na > 128) & (np.abs(X[..., :3] - nrgb).max(2) > cfg.get('arm_diff', 40))
+        if cfg.get('arm_diff'):      # рука поверх волос (Naia): разница с noarms местами мала — порог ниже, дырки закрыть
+            rp = ndi.binary_fill_holes(ndi.binary_closing(rp, iterations=4))
+        repainted = ndi.binary_opening(rp, iterations=3)
+        A = ndi.binary_opening((xa & ~nm) | repainted, iterations=4) & ~arm_cut & (gy >= cfg['arm_top_y'])
         cs = keep_big(A, 2)
         assert len(cs) == 2, 'не нашёл две руки'
         cs.sort(key=lambda m: np.nonzero(m)[1].mean())
@@ -320,10 +360,21 @@ def main():
     for side, M, Mo in zip(('L', 'R'), comps, Ao):
         L = cfg['arms'][side]
         el = below(L['elbow'], (H, W)); wr = below(L['wrist'], (H, W))
+        if cfg.get('fore_under'):
+            # рукав-колокол (Naia): линии локтя и запястья — только в своём пролёте по x (рука по диагонали, иначе их
+            # продолжение режет колокол); тёмная изнанка колокола — часть рукава, предплечье — только светлый нижний рукав
+            span = lambda ln: (gx >= ln[0][0] - 10) & (gx <= ln[-1][0] + 10)  # noqa: E731
+            el &= span(L['elbow']); wr &= span(L['wrist'])
+            dark = (prgb.max(2) < 160) & ((prgb[..., 0] - prgb[..., 2]) < 45)
+            ha = keep_big(M & wr, 1)[0]
+            fo = keep_big(ndi.binary_opening(M & el & ~wr & ~dark, iterations=2), 1)[0]
+            up_src = M & ~fo & ~ha
+        else:
+            fo = M & el & ~wr
+            ha = M & wr
+            up_src = M & ~el
         # без полоски края наплечника (у noarms наплечник чуть уже, край с pose попадает в «руку»)
-        up = keep_big(ndi.binary_opening(M & ~el & below(L['shoulder'], (H, W)), iterations=6), 1)[0]
-        fo = M & el & ~wr
-        ha = M & wr
+        up = keep_big(ndi.binary_opening(up_src & below(L['shoulder'], (H, W)), iterations=6), 1)[0]
         u = axis_of(M)                                   # вниз по руке
         # верх рукава — под наплечник: только в пролёте линии плеча и не выше pad_h (бок куртки рядом — не накладка)
         sl = L['shoulder']
@@ -332,18 +383,36 @@ def main():
         padzone = (gx >= sl[0][0]) & (gx <= sl[-1][0]) & (gy >= sly - cfg['pad_h']) & (gy <= sly + 25) & (ta > 20) & ~up
         upd = ndi.binary_dilation(up, iterations=8)
         sh = line_center(sl, upd) + (-u) * cfg['shoulder_up']
-        elbow = line_center(L['elbow'], M)
-        wrist = line_center(L['wrist'], M)
+        # рука по диагонали (Naia): продолжение линии задевает рукав — центр берём по своей части (предплечье / кисть)
+        if cfg.get('fore_under'):
+            # центр сустава — середина полосы ±5 px у своей линии в своей части (предплечье / кисть);
+            # локоть — глубже в колокол на elbow_in px, иначе на сгибе предплечье выходит из рукава целиком
+            def near_c(ln, X):
+                ys_, xs_ = np.nonzero(X & (np.abs(gy - line_y(ln, gx)) <= 5))
+                return np.array([(xs_.min() + xs_.max()) / 2, ys_.mean()])
+            elbow = near_c(L['elbow'], fo | ha) - u * cfg.get('elbow_in', 0)
+            wrist = near_c(L['wrist'], fo | ha)
+        else:
+            elbow = line_center(L['elbow'], M)
+            wrist = line_center(L['wrist'], M)
         E1, c1 = extend(prgb, up, inside(padzone, up), -u, 400, gap=6, ball=(sh, line_half(sl, upd) * cfg['ball']))
-        # низ рукава — под манжету (шарнир вокруг локтя)
-        E2, c2 = extend(prgb, up, inside(fo, up), u, 400, gap=4, ball=(elbow, line_half(L['elbow'], up | fo) * cfg['ball']))
-        rgb_u = prgb.copy(); rgb_u[E1] = c1[E1]; rgb_u[E2] = c2[E2]
-        al_u = np.where(up, pal, 0); al_u[E1 | E2] = 255
+        r_el = line_half(L['elbow'], up | fo) * cfg['ball']
+        rgb_u = prgb.copy(); rgb_u[E1] = c1[E1]
+        al_u = np.where(up, pal, 0); al_u[E1] = 255
+        rgb_f = prgb.copy(); al_f = np.where(fo, pal, 0)
+        if cfg.get('fore_under'):
+            # верх предплечья — внутрь колокола рукава (рукав рисуется над ним, шарнир вокруг локтя)
+            Ef, cf = extend(prgb, fo, inside(up, fo), -u, 400, gap=4, ball=(elbow, r_el))
+            rgb_f[Ef] = cf[Ef]; al_f[Ef] = 255
+        else:
+            # низ рукава — под манжету (шарнир вокруг локтя)
+            E2, c2 = extend(prgb, up, inside(fo, up), u, 400, gap=4, ball=(elbow, r_el))
+            rgb_u[E2] = c2[E2]; al_u[E2] = 255
         part(f'arm{side}_upper', rgb_u, al_u, sh, 'torso')
         # наплечник: то, что на pose закрывает верх рукава (торс над продлением E1), рисуется над рукой
         pad = padzone & ~ndi.binary_dilation(M & ~up, iterations=0 or 1)   # весь наплечник: шарнир при повороте под ним
         part(f'pad{side}', T[..., :3], np.where(pad, ta, 0), sh, 'torso')
-        part(f'arm{side}_fore', prgb, np.where(fo, pal, 0), elbow, f'arm{side}_upper')
+        part(f'arm{side}_fore', rgb_f, al_f, elbow, f'arm{side}_upper')
         # кулак и ладонь: верх — под ремешок наруча
         r_wr = line_half(L['wrist'], ha | fo) * cfg['ball']
         E3, c3 = extend(prgb, ha, inside(fo, ha), -u, 400, ball=(wrist, r_wr))
@@ -360,45 +429,81 @@ def main():
                              len_upper=float(np.hypot(*(elbow - sh))), len_fore=float(np.hypot(*(wrist - elbow))))
 
     # --- 5. ноги: pose ниже подола, по линии колена
-    lx0, lx1 = 200, 840
-    legM = pa & hem_below & (gx > lx0) & (gx < lx1)
-    for c_ in comps:
-        legM &= ~c_
-    legM = ndi.binary_opening(legM, iterations=2)
-    band = ~(pal[cfg['hem'][1]:cfg['hem'][1] + 250] > 20)[:, 430:620]
-    score = band.sum(0)
-    split = 430 + int(np.nonzero(score >= score.max() - 3)[0].mean())
-    leg_pts = {}
-    for side, sel in (('L', gx < split), ('R', gx >= split)):
-        M = keep_big(legM & sel, 1, 3000)[0]
-        kn = below(cfg['knee'][side], (H, W))
-        # верхние 4 px под подолом — кромка подола с pose (кремовая): в штанину не берём, иначе её тянет в продление
-        th = M & ~kn & (gy >= np.round(cut).astype(int)[None, :] + 4)
-        xs_ = np.nonzero(th.any(0))[0]
-        leg_pts[side] = dict(M=M, th=th, sn=M & kn, knee=line_center(cfg['knee'][side], M),
-                             hem=float(np.median([np.nonzero(th[:, x])[0].min() for x in xs_])))
-    hip_y = (leg_pts['L']['hem'] + leg_pts['R']['hem']) / 2 - cfg['hip_up']
-    for side in ('L', 'R'):
-        lp = leg_pts[side]
-        th, sn, knee = lp.pop('th'), lp.pop('sn'), lp['knee']
-        lp.pop('M')
-        hip = np.array([knee[0], hip_y])
-        r_leg = line_half(cfg['knee'][side], th | sn) * cfg['ball']
-        # верх штанины — под подол (шарнир вокруг бедра), низ — в сапог (шарнир вокруг колена)
-        Et, ct = extend(prgb, th, inside(torso_m | (gy < np.round(cut).astype(int)[None, :] + 4), th), np.array([0.0, -1.0]), 400, gap=16, stretch=True, ball=(hip, r_leg))
-        ct[Et] = np.median(prgb[ndi.binary_erosion(th, iterations=6)], axis=0)   # под подолом — ровный цвет штанины
-        Eb, cb = extend(prgb, th, inside(sn, th), np.array([0.0, 1.0]), 400, gap=4, ball=(knee, r_leg))
-        rgb_t = prgb.copy(); rgb_t[Et] = ct[Et]; rgb_t[Eb] = cb[Eb]
-        al_t = np.where(th, pal, 0); al_t[Et | Eb] = 255
-        part(f'leg{side}_thigh', rgb_t, al_t, hip, 'root')
-        part(f'leg{side}_shin', prgb, np.where(sn, pal, 0), knee, f'leg{side}_thigh')
-        lp['hip'] = hip
-        lp['len_thigh'] = float(knee[1] - hip_y)
+    if robe:
+        # --- 5р. «подол»: сапоги по цвету (коричневые, ниже boot_y0); шахта сапога продлена вверх под подол до колена,
+        # бедро — скрытая «штанина» (капсула тёмного цвета сапога); подол — torso ниже пояса без сапог, пивот — пояс
+        def bootc(X, al):
+            r_, g_, b_ = X[..., 0], X[..., 1], X[..., 2]
+            return (al > 128) & (gy > robe['boot_y0']) & (r_ > g_) & (g_ > b_) & (g_ < 0.72 * r_) & (r_ < 215)
+        bm = keep_big(ndi.binary_opening(bootc(prgb, pal), iterations=2), 2, 3000)
+        assert len(bm) == 2, 'не нашёл два сапога'
+        bm.sort(key=lambda m: np.nonzero(m)[1].mean())
+        hip_y, ky = float(robe['hip_y']), float(robe['knee_y'])
+        leg_pts = {}
+        for side, M in zip('LR', bm):
+            top = np.nonzero(M.any(1))[0].min()
+            xs_ = np.nonzero(M[top:top + 40].any(0))[0]
+            cx_, half = (xs_.min() + xs_.max()) / 2, (xs_.max() - xs_.min()) / 2
+            knee, hip = np.array([cx_, ky]), np.array([cx_, hip_y])
+            cover = (np.abs(gx - cx_) <= half + 2) & (gy >= ky - half) & (gy <= top + 20)
+            Eb, cb = extend(prgb, M, cover, np.array([0.0, -1.0]), 400, gap=10, stretch=True, ball=(knee, half * 0.95))
+            rgb_s = prgb.copy(); rgb_s[Eb] = cb[Eb]
+            al_s = np.where(M, pal, 0); al_s[Eb] = 255
+            w_ = half * 0.8
+            tm = ((np.abs(gx - cx_) <= w_) & (gy >= hip_y) & (gy <= ky)) | ((gx - cx_) ** 2 + (gy - hip_y) ** 2 <= w_ * w_) \
+                | ((gx - cx_) ** 2 + (gy - ky) ** 2 <= w_ * w_)
+            rgb_t = np.zeros_like(prgb); rgb_t[...] = np.median(prgb[M], axis=0) * 0.55
+            part(f'leg{side}_thigh', rgb_t, np.where(tm, 255, 0), hip, 'root')
+            part(f'leg{side}_shin', rgb_s, al_s, knee, f'leg{side}_thigh')
+            leg_pts[side] = dict(knee=knee, hip=hip, boot_top=float(top), len_thigh=ky - hip_y)
+        split = int((leg_pts['L']['knee'][0] + leg_pts['R']['knee'][0]) / 2)
+        waist_c = line_center(robe['waist'], ta > 128)
+        sk = (ta > 20) & hem_below & ~ndi.binary_dilation(bootc(T[..., :3], ta), iterations=2)
+        # верх подола — под пояс на 40 px (торс рисуется над ним): при качании подола у пояса не открывается щель
+        Es, cs_ = extend(T[..., :3], sk, inside(torso_m, sk), np.array([0.0, -1.0]), 40, gap=6)
+        rgb_k = T[..., :3].copy(); rgb_k[Es] = cs_[Es]
+        al_k = np.where(sk, ta, 0); al_k[Es] = 255
+        part('skirt', rgb_k, al_k, waist_c, 'root')
+    else:
+        lx0, lx1 = 200, 840
+        legM = pa & hem_below & (gx > lx0) & (gx < lx1)
+        for c_ in comps:
+            legM &= ~c_
+        legM = ndi.binary_opening(legM, iterations=2)
+        band = ~(pal[cfg['hem'][1]:cfg['hem'][1] + 250] > 20)[:, 430:620]
+        score = band.sum(0)
+        split = 430 + int(np.nonzero(score >= score.max() - 3)[0].mean())
+        leg_pts = {}
+        for side, sel in (('L', gx < split), ('R', gx >= split)):
+            M = keep_big(legM & sel, 1, 3000)[0]
+            kn = below(cfg['knee'][side], (H, W))
+            # верхние 4 px под подолом — кромка подола с pose (кремовая): в штанину не берём, иначе её тянет в продление
+            th = M & ~kn & (gy >= np.round(cut).astype(int)[None, :] + 4)
+            xs_ = np.nonzero(th.any(0))[0]
+            leg_pts[side] = dict(M=M, th=th, sn=M & kn, knee=line_center(cfg['knee'][side], M),
+                                 hem=float(np.median([np.nonzero(th[:, x])[0].min() for x in xs_])))
+        hip_y = (leg_pts['L']['hem'] + leg_pts['R']['hem']) / 2 - cfg['hip_up']
+        for side in ('L', 'R'):
+            lp = leg_pts[side]
+            th, sn, knee = lp.pop('th'), lp.pop('sn'), lp['knee']
+            lp.pop('M')
+            hip = np.array([knee[0], hip_y])
+            r_leg = line_half(cfg['knee'][side], th | sn) * cfg['ball']
+            # верх штанины — под подол (шарнир вокруг бедра), низ — в сапог (шарнир вокруг колена)
+            Et, ct = extend(prgb, th, inside(torso_m | (gy < np.round(cut).astype(int)[None, :] + 4), th), np.array([0.0, -1.0]), 400, gap=16, stretch=True, ball=(hip, r_leg))
+            ct[Et] = np.median(prgb[ndi.binary_erosion(th, iterations=6)], axis=0)   # под подолом — ровный цвет штанины
+            Eb, cb = extend(prgb, th, inside(sn, th), np.array([0.0, 1.0]), 400, gap=4, ball=(knee, r_leg))
+            rgb_t = prgb.copy(); rgb_t[Et] = ct[Et]; rgb_t[Eb] = cb[Eb]
+            al_t = np.where(th, pal, 0); al_t[Et | Eb] = 255
+            part(f'leg{side}_thigh', rgb_t, al_t, hip, 'root')
+            part(f'leg{side}_shin', prgb, np.where(sn, pal, 0), knee, f'leg{side}_thigh')
+            lp['hip'] = hip
+            lp['len_thigh'] = float(knee[1] - hip_y)
 
     # опора и торс
     ys, xs = np.nonzero(pa)
     foot = np.array([(xs[ys > ys.max() - 60].min() + xs[ys > ys.max() - 60].max()) / 2, ys.max() - 4.0])
-    hipc = np.array([(leg_pts['L']['hip'][0] + leg_pts['R']['hip'][0]) / 2, hip_y])
+    hipc = waist_c if robe else np.array([(leg_pts['L']['hip'][0] + leg_pts['R']['hip'][0]) / 2, hip_y])
     for side in ('L', 'R'):
         leg_pts[side]['len_shin'] = float(foot[1] - leg_pts[side]['knee'][1])
     part('torso', T[..., :3], np.where(torso_m, ta, 0), hipc, 'root')
@@ -429,6 +534,36 @@ def main():
             raise SystemExit(f'cape: другой размер канвы {Ca.shape[:2]}')
         Ca = np.roll(Ca, (cc_['dy'], cc_['dx']), (0, 1))
         part('cape', Ca[..., :3], Ca[..., 3], hipc, 'root')
+    # волосы сзади (E4, канва pose): за всем телом; пивот — шея, рантайм ставит их по позе торса и головы + пружина
+    if 'hair_back' in cfg:
+        Hb = load('hair_back', cfg['hair_back']['file'])
+        if Hb.shape[:2] != (H, W):
+            raise SystemExit(f'hair_back: другой размер канвы {Hb.shape[:2]}')
+        reg = (Hb[..., 3] > 128) & pa & ~ndi.binary_dilation(hm | (ta > 20) | comps[0] | comps[1], iterations=6)
+        d, dy, dx = best_shift(P, Hb, reg)
+        d0 = float(np.abs(comp_white(P) - comp_white(Hb)).mean(2)[reg].mean())
+        shifted = max(abs(dx), abs(dy)) > 2
+        if shifted:
+            Hb = np.roll(Hb, (dy, dx), (0, 1))
+        align['hair_back'] = dict(to='pose', dx=dx, dy=dy, diff=round(d0, 2), diff_best=round(d, 2), fixed=shifted)
+        print(f'align hair_back   → pose   : сдвиг ({dx:+d},{dy:+d}) px, разница {d0:.2f} → {d:.2f}' + ('  ВЫРОВНЕНО' if shifted else ''))
+        part('hair_back', Hb[..., :3], Hb[..., 3], neck, 'root')
+    # посох: отдельная картинка (вертикально); длина и хват из cfg, точка хвата — в центр кулака, наклон — по часовой
+    if 'staff' in cfg:
+        st = cfg['staff']
+        Sf = load('staff', st['file'])
+        sim = Image.fromarray(np.clip(Sf, 0, 255).astype(np.uint8)).crop(bbox_of(Sf[..., 3]))
+        sim = premult_resize(sim, st['length'] / sim.height)
+        sa_ = np.asarray(sim)[..., 3]
+        gyy = int(round(st['grip'] * sim.height))
+        row = np.nonzero(sa_[gyy] > 128)[0]
+        gxx = (row.min() + row.max()) / 2
+        cx, cy = st['center']
+        canvas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        canvas.alpha_composite(sim, (int(round(cx - gxx)), int(round(cy - gyy))))
+        canvas = canvas.convert('RGBa').rotate(-st['angle'], resample=Image.BICUBIC, center=(cx, cy)).convert('RGBA')
+        Sa = np.asarray(canvas).astype(np.float32)
+        part('staff', Sa[..., :3], Sa[..., 3], (cx, cy), f"arm{st['arm']}_hand")
 
     # --- 6. сохранение
     pivots_src = {'root': foot}
@@ -463,6 +598,15 @@ def main():
                 torso=['self', 'armR_upper', 'padR', 'armL_upper', 'padL', 'head', 'collar'],
                 armR_upper=['self', 'armR_fore'], armL_upper=['self', 'armL_fore'],
                 armR_fore=['armR_hand', 'self'], armL_fore=['armL_hand', 'self'])
+    if robe:
+        draw['root'] = ['legR_thigh', 'legL_thigh', 'skirt', 'torso']
+    if cfg.get('fore_under'):          # рукав-колокол над предплечьем
+        for sd in 'LR':
+            draw[f'arm{sd}_upper'] = [f'arm{sd}_fore', 'self']
+    if 'staff' in parts:               # посох за кулаком
+        draw[parts['staff']['parent']] = ['staff', 'self']
+    if 'hair_back' in parts:
+        draw['root'] = ['hair_back'] + draw['root']
     if 'cape' in parts:
         draw['root'] = ['cape'] + draw['root']
     if 'shield' in parts:
@@ -517,10 +661,10 @@ def debug_out(a, data, parts, P, H, W, cfg, cut):
             bg.alpha_composite(im, (box[0], box[1]))
         bg.convert('RGB').save(os.path.join(a.debug, f'{a.hero}_{name}.png'))
         if name == 'assembled':
-            if any(k in ('shield', 'cape') for k in seq):   # на pose их нет — разница без них
+            if any(k in ('shield', 'cape', 'staff') for k in seq):   # на pose их нет — разница без них
                 bg = Image.new('RGBA', (W, H), bgc)
                 for k in seq:
-                    if k not in ('shield', 'cape'):
+                    if k not in ('shield', 'cape', 'staff'):
                         im, box = big(k)
                         bg.alpha_composite(im, (box[0], box[1]))
             pose = Image.new('RGBA', (W, H), (255, 255, 255, 255)); pose.alpha_composite(Image.fromarray(np.clip(P, 0, 255).astype(np.uint8)))

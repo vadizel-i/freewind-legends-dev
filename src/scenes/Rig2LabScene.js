@@ -122,7 +122,8 @@ export class Rig2LabScene extends Phaser.Scene {
       [['боль', () => this.emote('hurt')], ['радость', () => this.emote('joy')], ['взгляд', () => { this.look = !this.look; this.setLabel(this.look ? 'взгляд на цель (тап — двинуть цель)' : 'взгляд выкл'); }],
         ['суставы', () => this.nextJoint()]],
       [['реф 50%', () => this.ref.setVisible(!this.ref.visible)], ['зум ×2', () => this.toggleZoom()],
-        ...(this.rig.nodes.shield ? [['щит', () => this.setShield(!this.rig.nodes.shield.c.visible)]] : [])],
+        ...(this.rig.nodes.shield ? [['щит', () => this.setShield(!this.rig.nodes.shield.c.visible)]] : []),
+        ...(this.rig.nodes.staff ? [['посох', () => this.setShield(!this.rig.nodes.staff.c.visible)]] : [])],
     ];
     const bw = 166, bh = 56, gap = 10, x0 = (this.W - (bw * 4 + gap * 3)) / 2;
     const y0 = this.H - rows.length * (bh + gap) - 8;
@@ -135,7 +136,15 @@ export class Rig2LabScene extends Phaser.Scene {
     }));
   }
 
-  setShield(on) { this.rig.nodes.shield?.c.setVisible(on); }
+  // Предмет в руке: щит (Халдор) или посох (Naia); с посохом дальняя рука (R) не раскрывает ладонь
+  setShield(on) { this.rig.nodes.shield?.c.setVisible(on); this.rig.nodes.staff?.c.setVisible(on); }
+
+  staffOn() { return !!this.rig.nodes.staff?.c.visible; }
+
+  setHands(alt) {
+    this.rig.setAlt('armL_hand', alt);
+    this.rig.setAlt('armR_hand', this.staffOn() ? null : alt);
+  }
 
   setLabel(s) { this.label?.setText(`риг v2 · ${this.id} · ${s}`); }
 
@@ -191,8 +200,8 @@ export class Rig2LabScene extends Phaser.Scene {
   }
 
   cast() {
-    this.rig.setAlt('armL_hand', 'open'); this.rig.setAlt('armR_hand', 'open');
-    this.play('каст: открытые ладони, кивок', [[0, {}], [260, POSES.castUp], [420, POSES.castPush], [800, POSES.castPush], [1100, {}]],
+    this.setHands('open');
+    this.play(this.staffOn() ? 'каст: ладонь и посох вперёд' : 'каст: открытые ладони, кивок', [[0, {}], [260, POSES.castUp], [420, POSES.castPush], [800, POSES.castPush], [1100, {}]],
       () => { this.rig.setAlt('armL_hand'); this.rig.setAlt('armR_hand'); });
   }
 
@@ -230,7 +239,8 @@ export class Rig2LabScene extends Phaser.Scene {
   }
 
   // Кадр для tools/rig2_shots.mjs: статичная поза, лицо, ладони, зум, реф
-  shot({ pose = {}, walk = null, face = null, hands = null, zoom = null, ref = false, shield = true, label = '' } = {}) {
+  // shield — щит или посох; spring — добавка к цели пружин { skirt, hair } (крайние качания подола и волос)
+  shot({ pose = {}, walk = null, face = null, hands = null, zoom = null, ref = false, shield = true, spring = null, label = '' } = {}) {
     this.track = null;
     this.setShield(shield);
     this.mode = 'idle';
@@ -238,7 +248,9 @@ export class Rig2LabScene extends Phaser.Scene {
     if (walk !== null) addInto(this.fixed, walkPose(walk));
     this.face = face;
     this.blinkUntil = 0;
-    for (const s of ['L', 'R']) this.rig.setAlt(`arm${s}_hand`, hands);
+    if (spring) addInto(this.fixed, spring);
+    this.setHands(hands);
+    this.rig.settle();
     this.view(zoom ? zoom[0] : 1, zoom ? [zoom[1], zoom[2]] : null);
     this.ref.setVisible(ref);
     this.setLabel(label);

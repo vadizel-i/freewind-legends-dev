@@ -1,17 +1,21 @@
 // Риг v2 (ART_BIBLE §2.1–2.2): дерево Container'ов из src/data/rig2/<id>.js (tools/cut_hero2.py).
-// Пока только стенд ?lab&rig2=<id> (docs/TASK_rig2_test.md, Л1a); в бой не встроен.
+// Пока только стенд ?lab&rig2=<id> (docs/TASK_rig2_test.md, Л1a; TASK_rig2_heroes.md, Л1c); в бой не встроен.
 // Каждая часть — Container в своём пивоте (at — сдвиг от пивота родителя, px текстуры), внутри — картинка части и
 // дети в порядке data.draw ('self' — сама картинка). Root — точка опоры между стоп, масштаб scale.
 // Поза — объект P (градусы, «+» = по часовой; у героя лицом вправо «вперёд» для руки и бедра — минус):
 //   x, y, r      — сдвиг и наклон всей фигуры (вокруг опоры; падение);
 //   hipY, tr, sy — опускание бёдер (px, «+» вниз), наклон торса вокруг бедра, дыхание (scaleY торса);
 //   head, headY  — наклон головы вокруг шеи и её сдвиг;
-//   armL / armR  — [плечо, локоть, запястье];  legL / legR — [бедро, колено] (или ik: стопы, см. legIK).
+//   armL / armR  — [плечо, локоть, запястье];  legL / legR — [бедро, колено] (или ik: стопы, см. legIK);
+//   skirt, hair  — добавка к цели пружины подола и волос сзади (архетип «подол», Naia), градусы.
+// Подол (skirt) и волосы сзади (hair_back) — на пружинах: догоняют цель (наклон торса / головы + шаг) с перелётом.
 const DEG = Math.PI / 180;
+// пружины: k — жёсткость, c — затухание (меньше 2√k — с перелётом)
+const SPRING = { skirt: { k: 90, c: 9 }, hair: { k: 55, c: 6.5 } };
 
 export const rig2Zero = () => ({
   x: 0, y: 0, r: 0, hipY: 0, tr: 0, sy: 1, head: 0, headY: 0,
-  armL: [0, 0, 0], armR: [0, 0, 0], legL: [0, 0], legR: [0, 0],
+  armL: [0, 0, 0], armR: [0, 0, 0], legL: [0, 0], legR: [0, 0], skirt: 0, hair: 0,
 });
 
 export function rig2Mix(a, b, t) {
@@ -39,6 +43,8 @@ export class Rig2 {
       return c;
     };
     for (const k of data.draw.root) this.root.add(build(k));
+    this.spr = { skirt: { a: 0, v: 0 }, hair: { a: 0, v: 0 } };
+    this.snap = true;
     const L = data.parts;
     // длины звеньев ног (px текстуры): бедро — до пивота колена, голень — от колена до подошвы
     this.leg = {};
@@ -46,6 +52,18 @@ export class Rig2 {
       const th = L[`leg${s}_thigh`], sh = L[`leg${s}_shin`];
       this.leg[s] = { hip: { x: th.at[0], y: th.at[1] }, lt: Math.hypot(sh.at[0], sh.at[1]), ls: -(th.at[1] + sh.at[1]) };
     }
+  }
+
+  // Пружины сразу в цель (кадры стенда, смена позы без «докачивания»)
+  settle() { this.snap = true; }
+
+  spring(key, target) {
+    const s = this.spr[key], { k, c } = SPRING[key];
+    if (this.snap) { s.a = target; s.v = 0; return s.a; }
+    const dt = Math.min(this.scene.game.loop.delta, 50) / 1000;
+    s.v += (k * (target - s.a) - c * s.v) * dt;
+    s.a += s.v * dt;
+    return s.a;
   }
 
   // Подменить картинку части на альтернативу (head → head_blink, armL_hand → armL_hand_open); null — вернуть свою
@@ -92,5 +110,25 @@ export class Rig2 {
       n[`arm${s}_hand`].c.setRotation(a[2] * DEG);
     }
     n.head.c.setPosition(n.head.at[0], n.head.at[1] + P.headY).setRotation(P.head * DEG);
+    // подол: пивот — пояс (= пивот торса); висит, наклон торса берёт наполовину, шаг качает его (разность бёдер)
+    const step = (P.legL[0] - P.legR[0]) * 0.06;
+    if (n.skirt) {
+      n.skirt.c.setPosition(n.skirt.at[0], n.skirt.at[1] + P.hipY)
+        .setRotation(this.spring('skirt', P.tr * 0.5 + step + (P.skirt ?? 0)) * DEG);
+    }
+    // волосы сзади: за всем телом (ребёнок root), ставим в точку шеи по позе торса и головы, поворот — пружина
+    if (n.hair_back) {
+      const t = n.torso, h = n.head, a = P.tr * DEG;
+      const lx = h.at[0], ly = (h.at[1] + P.headY) * P.sy;
+      n.hair_back.c.setPosition(t.at[0] + lx * Math.cos(a) - ly * Math.sin(a), t.at[1] + P.hipY + lx * Math.sin(a) + ly * Math.cos(a))
+        .setRotation(this.spring('hair', P.tr + P.head + step * 0.7 + (P.hair ?? 0)) * DEG);
+    }
+    // посох (ребёнок кисти): гасит поворот руки и торса, остаётся почти вертикальным и наклоняется вперёд на 20% подъёма
+    if (n.staff) {
+      const side = this.data.parts.staff.parent.slice(3, 4);
+      const acc = P.tr + P[`arm${side}`][0] + P[`arm${side}`][1] + P[`arm${side}`][2];
+      n.staff.c.setRotation(-1.2 * acc * DEG);
+    }
+    this.snap = false;
   }
 }
