@@ -109,6 +109,28 @@ HEROES2 = {
         bow=dict(file='art_in/heroes/thorne_bow.png', length=1000, grip=0.495, center=(832, 958), angle=0, arm='R'),
         bow_alt=dict(file='art_in/heroes/thorne_bow_alt.png', length=1000, grip=0.503, center=(832, 958), angle=0, arm='R'),
     ),
+    # Vaelion (art_in/heroes/matched, фон серый #A0A0A0 — cutout берёт фон с краёв) — «подол» как Naia (Л1c-5).
+    # Сапоги серебряные (по цвету как кайма подола и фон) — режутся геометрией: robe.boots — ниже ломаной line в своём
+    # пролёте x. Рукав-колокол серебряный по краю: линия локтя — под нижним краем колокола, наруч — в предплечье.
+    # Корона — своя канва, парит над головой (ребёнок head); плащ — на канве pose (как плащ Халдора), за телом;
+    # меч — одна картинка, веер из 5 копий рисует код (fan: углы °, вынос рукояти от центра веера, px исходника).
+    'vaelion': dict(
+        S=0.44, hem=(1300, 1345), chin_y=440, arm_top_y=600, bg_tol=7,
+        robe=dict(waist=[(430, 768), (650, 768)], knee_y=1275, hip_y=1000, arm_bottom=1000, thigh_hidden=True,
+                  boots=dict(line=[(270, 1330), (420, 1334), (560, 1340), (780, 1336)], xs=[(285, 470), (570, 770)])),
+        fore_under=True, elbow_in=30,
+        arm_poly=dict(L=[(250, 680), (385, 655), (395, 770), (388, 818), (322, 822), (304, 890), (304, 922), (296, 968),
+                         (228, 974), (193, 922), (213, 875), (242, 820), (258, 788), (225, 766), (218, 742), (240, 700)]),
+        arms=dict(L=dict(shoulder=[(190, 700), (270, 684), (370, 665)], elbow=[(222, 774), (360, 832)], wrist=[(212, 888), (312, 900)]),
+                  R=dict(shoulder=[(650, 670), (740, 676), (830, 690)], elbow=[(675, 820), (830, 762)], wrist=[(752, 893), (848, 902)])),
+        knee=dict(L=[(285, 1290), (470, 1290)], R=[(570, 1290), (770, 1290)]),
+        pad_h=150, shoulder_up=22, hip_up=55, ball=0.92,
+        hair_back=dict(file='art_in/heroes/vaelion_hair_back.png'),
+        cape=dict(file='art_in/heroes/vaelion_cloak.png', dx=0, dy=0),
+        crown=dict(file='art_in/heroes/vaelion_crown.png', width=300, center=(440, -40)),
+        sword=dict(file='art_in/heroes/vaelion_sword.png', length=600, grip=0.74, center=(470, 600),
+                   fan=dict(angles=[-64, -33, 0, 33, 64], dist=[170, 200, 110, 200, 170])),
+    ),
     # Nyx — архетип «летун» (Л1c-2): тело (+ моргание) и одно крыло; второе крыло — зеркало, темнее (дальнее).
     # Своя канва 1254², масштаб S подобран под рост Wren (Nyx ≈ голова Wren). wing_k — масштаб крыла к телу,
     # root — точка крепления крыла от центра тела (px исходника тела), у крыла корень — его нижний левый край.
@@ -285,8 +307,10 @@ def main():
         return quad(a, cfg)
 
     def load(name, path=None):
-        im, _, _, _ = cutout(path or os.path.join(a.src, f'{a.hero}_{name}.png'))
+        im, _, bg_, _ = cutout(path or os.path.join(a.src, f'{a.hero}_{name}.png'), tol=cfg.get('bg_tol', 18))
         arr = np.asarray(im).astype(np.float32).copy()
+        if min(bg_) < 200:           # серый фон (Vaelion): белые пятна — блики волос и серебра, не фон
+            return arr
         # cutout.py заливает мелкие замкнутые просветы фона белым — крупные белые пятна убрать (блики глаз остаются)
         white = (arr[..., :3].min(axis=2) >= 238) & (arr[..., 3] > 0)
         lab_, n_ = ndi.label(white)
@@ -399,6 +423,17 @@ def main():
             rp = ndi.binary_fill_holes(ndi.binary_closing(rp, iterations=4))
         repainted = ndi.binary_opening(rp, iterations=3)
         A = ndi.binary_opening((xa & ~nm) | repainted, iterations=4) & ~arm_cut & (gy >= cfg['arm_top_y'])
+        if cfg.get('arm_poly'):
+            # рука на волосах, а noarms дорисовал волосы того же цвета (Vaelion): рука = разница с noarms (порог 40)
+            # внутри многоугольника по контуру руки, дырки закрыты; в остальном кадре — как обычно
+            from PIL import ImageDraw
+            for poly in cfg['arm_poly'].values():
+                zi = Image.new('L', (W, H), 0)
+                ImageDraw.Draw(zi).polygon([tuple(q) for q in poly], fill=1)
+                zm = np.asarray(zi) > 0
+                d_ = xa & zm & ((np.abs(X[..., :3] - nrgb).max(2) > 40) | (na <= 128))
+                d_ = ndi.binary_opening(ndi.binary_fill_holes(ndi.binary_closing(d_, iterations=5)), iterations=4) & zm
+                A = (A & ~ndi.binary_dilation(zm, iterations=6)) | keep_big(d_, 1)[0]
         cs = keep_big(A, 2)
         assert len(cs) == 2, 'не нашёл две руки'
         cs.sort(key=lambda m: np.nonzero(m)[1].mean())
@@ -522,6 +557,12 @@ def main():
         # --- 5р. «подол»: сапоги по цвету (коричневые, ниже boot_y0); шахта сапога продлена вверх под подол до колена,
         # бедро — скрытая «штанина» (капсула тёмного цвета сапога); подол — torso ниже пояса без сапог, пивот — пояс
         def bootc(X, al):
+            if 'boots' in robe:      # Vaelion: серебряные сапоги — ниже ломаной в своём пролёте x (цвет как у каймы)
+                bt = robe['boots']
+                inx = np.zeros((H, W), bool)
+                for x0_, x1_ in bt['xs']:
+                    inx |= (gx >= x0_) & (gx <= x1_)
+                return (al > 128) & inx & (gy >= line_y(bt['line'], gx))
             r_, g_, b_ = X[..., 0], X[..., 1], X[..., 2]
             return (al > 128) & (gy > robe['boot_y0']) & (r_ > g_) & (g_ > b_) & (g_ < 0.72 * r_) & (r_ < 215)
         bm = keep_big(ndi.binary_opening(bootc(prgb, pal), iterations=2), 2, 3000)
@@ -542,6 +583,10 @@ def main():
             tm = ((np.abs(gx - cx_) <= w_) & (gy >= hip_y) & (gy <= ky)) | ((gx - cx_) ** 2 + (gy - hip_y) ** 2 <= w_ * w_) \
                 | ((gx - cx_) ** 2 + (gy - ky) ** 2 <= w_ * w_)
             rgb_t = np.zeros_like(prgb); rgb_t[...] = np.median(prgb[M], axis=0) * 0.55
+            # thigh_hidden (Vaelion): подол шире не везде — на приседе колено выходит вбок, тёмная «штанина» видна; бедро
+            # сведено к точке у бедра под подолом (кость для IK и пивот сапога остаются)
+            if robe.get('thigh_hidden'):
+                tm = (gx - cx_) ** 2 + (gy - hip_y) ** 2 <= 36
             part(f'leg{side}_thigh', rgb_t, np.where(tm, 255, 0), hip, 'root')
             part(f'leg{side}_shin', rgb_s, al_s, knee, f'leg{side}_thigh')
             leg_pts[side] = dict(knee=knee, hip=hip, boot_top=float(top), len_thigh=ky - hip_y)
@@ -701,6 +746,30 @@ def main():
             part('grimoire' if k == 'closed' else 'grimoire_open', ar[..., :3], ar[..., 3], (cx, cy), 'root',
                  alt_of='grimoire' if k == 'open' else None, off=(cx - ccx * k_, cy - ccy * k_))
 
+    # корона (Vaelion): своя канва, вписана по ширине, центр над головой; ребёнок head (пивот — её центр)
+    if 'crown' in cfg:
+        cr_ = cfg['crown']
+        Cr = load('crown', cr_['file'])
+        bc = bbox_of(Cr[..., 3])
+        k_ = cr_['width'] / (bc[2] - bc[0])
+        cx, cy = cr_['center']
+        ccx, ccy = (bc[0] + bc[2]) / 2, (bc[1] + bc[3]) / 2
+        ar = np.asarray(premult_resize(Image.fromarray(np.clip(Cr, 0, 255).astype(np.uint8)), k_)).astype(np.float32)
+        part('crown', ar[..., :3], ar[..., 3], (cx, cy), 'head', off=(cx - ccx * k_, cy - ccy * k_))
+    # меч (Vaelion): одна картинка, вертикально остриём вверх; длина по bbox, пивот — гарда (grip — доля от верха)
+    # в центре веера. В дерево частей не входит: веер из 5 копий строит рантайм (data.fan)
+    if 'sword' in cfg:
+        sw_ = cfg['sword']
+        Sw = load('sword', sw_['file'])
+        bs_ = bbox_of(Sw[..., 3])
+        k_ = sw_['length'] / (bs_[3] - bs_[1])
+        gy_ = bs_[1] + sw_['grip'] * (bs_[3] - bs_[1])
+        row = np.nonzero(Sw[int(round(gy_)), :, 3] > 128)[0]
+        gx_ = (row.min() + row.max()) / 2
+        cx, cy = sw_['center']
+        ar = np.asarray(premult_resize(Image.fromarray(np.clip(Sw, 0, 255).astype(np.uint8)), k_)).astype(np.float32)
+        part('sword', ar[..., :3], ar[..., 3], (cx, cy), 'torso', off=(cx - gx_ * k_, cy - gy_ * k_))
+
     # --- 6. сохранение
     pivots_src = {'root': foot}
     for k, p in parts.items():
@@ -766,6 +835,8 @@ def rest_of_main(a, cfg, parts, meta, S, P, H, W, foot, ys, robe, arm_pts, leg_p
         draw['root'] = ['cape'] + draw['root']
     if 'shield' in parts:
         draw[parts['shield']['parent']] = draw[parts['shield']['parent']] + ['shield']
+    if 'crown' in parts:               # корона парит над головой — поверх неё
+        draw['head'] = ['self', 'crown']
     sc = lambda v: round(float(v) * S, 1)  # noqa: E731
     data = dict(
         id=a.hero, S=S, dir=a.out.replace('\\', '/') + '/',
@@ -775,6 +846,9 @@ def rest_of_main(a, cfg, parts, meta, S, P, H, W, foot, ys, robe, arm_pts, leg_p
                      thigh=sc(np.mean([leg_pts[s]['len_thigh'] for s in 'LR'])), shin=sc(np.mean([leg_pts[s]['len_shin'] for s in 'LR']))),
         height=sc(foot[1] - ys.min()), align=align,
     )
+    if 'sword' in parts:               # веер мечей: рантайм ставит 5 копий 'sword' за всем телом (вынос — px текстуры)
+        fn = cfg['sword']['fan']
+        data['fan'] = dict(angles=fn['angles'], dist=[sc(v) for v in fn['dist']])
     os.makedirs(a.rig_out, exist_ok=True)
     path = os.path.join(a.rig_out, f'{a.hero}.js')
     with open(path, 'w', encoding='utf-8', newline='\n') as f:

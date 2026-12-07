@@ -274,7 +274,9 @@ export class Rig2LabScene extends Phaser.Scene {
         ['суставы', () => this.nextJoint()]],
       [['реф 50%', () => this.ref.setVisible(!this.ref.visible)], ['зум ×2', () => this.toggleZoom()],
         ...[['shield', 'щит'], ['staff', 'посох'], ['bow', 'лук'], ['grimoire', 'гримуар']].filter(([k]) => this.rig.nodes[k])
-          .map(([k, txt]) => [txt, () => this.setShield(!this.rig.nodes[k].c.visible)])],
+          .map(([k, txt]) => [txt, () => this.setShield(!this.rig.nodes[k].c.visible)]),
+        ...(this.rig.nodes.crown ? [['корона', () => this.rig.nodes.crown.c.setVisible(!this.rig.nodes.crown.c.visible)]] : []),
+        ...(this.rig.fan ? [['веер', () => this.toggleFan()]] : [])],
     ];
     if (this.rig.nodes.bow) {
       rows.push([['натяжение', () => this.bowDraw()], ['выстрел', () => this.bowShoot()],
@@ -308,6 +310,12 @@ export class Rig2LabScene extends Phaser.Scene {
   }
 
   setBook(v) { this.book = v; this.rig.setAlt('grimoire', v); }
+
+  // Веер мечей (Vaelion): сложить за спину / раскрыть (fanIn 0…1 — плавно, мечи по очереди от центра)
+  toggleFan() {
+    this.fanTo = this.fanTo ? 0 : 1;
+    this.setLabel(this.fanTo ? 'веер: сложить за спину' : 'веер: раскрыть');
+  }
 
   // Лук: взять тетиву у лука — натянуть — держать
   bowDraw() {
@@ -386,12 +394,15 @@ export class Rig2LabScene extends Phaser.Scene {
     this.setHands('open');
     // гримуар (Wren): на касте сжимается и «хлопком» открывается (подмена текстуры на пике), поднимается; в конце закрывается
     const bk = this.rig.nodes.grimoire?.c.visible;
-    const B = (o) => (bk ? o : {});
+    // веер (Vaelion): на касте мечи вздрагивают внутрь, потом расходятся шире и поднимаются; корона чуть выше
+    const fn = this.rig.fan && !this.fanTo;
+    const B = (o) => (bk ? o : fn ? { fanS: (o.bs ?? 0) * 60, cy: (o.by ?? 0) * 0.5 } : {});
     if (bk) {
       this.time.delayedCall(170, () => this.setBook('open'));
       this.time.delayedCall(960, () => this.setBook(null));
     }
-    this.play(this.staffOn() ? 'каст: ладонь и посох вперёд' : bk ? 'каст: ладони, гримуар открывается' : 'каст: открытые ладони, кивок', [[0, {}],
+    this.play(this.staffOn() ? 'каст: ладонь и посох вперёд' : bk ? 'каст: ладони, гримуар открывается'
+      : fn ? 'каст: ладони, веер мечей расходится' : 'каст: открытые ладони, кивок', [[0, {}],
       [150, B({ bs: -0.1, by: -4 })], [260, { ...POSES.castUp, ...B({ bs: 0.16, by: -18, br: -4 }) }],
       [420, { ...POSES.castPush, ...B({ bs: 0, by: -24, br: -8, bx: -6 }) }], [800, { ...POSES.castPush, ...B({ by: -24, br: -8, bx: -6 }) }],
       [950, B({ bs: -0.08, by: -10 })], [1020, B({ bs: 0.06 })], [1100, {}]],
@@ -438,7 +449,7 @@ export class Rig2LabScene extends Phaser.Scene {
   // shield — щит или посох; spring — добавка к цели пружин { skirt, hair } (крайние качания подола и волос)
   // book — гримуар 'open' | null; pet — фаза круга Nyx (рад) | false — скрыт; wing — взмах Nyx (°); bowAlt — лук alt
   shot({ pose = {}, walk = null, face = null, hands = null, zoom = null, ref = false, shield = true, spring = null, label = '',
-    book = null, pet = false, wing = 0, bowAlt = false, fly = null } = {}) {
+    book = null, pet = false, wing = 0, bowAlt = false, fly = null, crown = true, fanIn = 0 } = {}) {
     if (this.rd.archetype === 'quad') {           // четвероногий: pose — имя из QPOSES или дельта; walk — фаза
       this.track = null; this.mode = 'idle';
       this.fixed = addInto(quadZero(), typeof pose === 'string' ? QPOSES[pose] : pose);
@@ -461,6 +472,8 @@ export class Rig2LabScene extends Phaser.Scene {
     if (this.rig.nodes.bow) this.rig.setAlt('bow', bowAlt ? 'alt' : null);
     if (this.pet) { this.petOn = pet !== false; this.petAng = pet === false ? 0 : pet; this.petWing = wing; }
     this.setShield(shield);
+    this.rig.nodes.crown?.c.setVisible(crown);
+    this.fanTo = this.fanAt = fanIn;
     this.mode = 'idle';
     if (pose === 'kneel') pose = this.kneelPose();
     this.fixed = addInto(zero(), typeof pose === 'string' ? POSES[pose] : pose);
@@ -489,6 +502,14 @@ export class Rig2LabScene extends Phaser.Scene {
     if (!this.still && !this.fixed) {
       const br = Math.sin(t * Math.PI * 2 / 3.2);
       addInto(P, { sy: 0.012 * br, headY: -0.6 * br, head: 0.8 * Math.sin(t * 1.3), armL: [1.5 * br, -1.5 * br, 0], armR: [-1.2 * br, -1.5 * br, 0] });
+    }
+    // корона парит (вверх-вниз, лёгкий наклон), мечи веера покачиваются; веер складывается/раскрывается к fanTo
+    if (!this.still && !this.fixed && this.rig.nodes.crown) addInto(P, { cy: -5 * Math.sin(t * 1.9), cr: 2.5 * Math.sin(t * 1.2) });
+    if (this.rig.fan) {
+      this.fanAt = this.fanAt ?? 0; this.fanTo = this.fanTo ?? 0;
+      this.fanAt += Phaser.Math.Clamp(this.fanTo - this.fanAt, -this.game.loop.delta / 700, this.game.loop.delta / 700);
+      addInto(P, { fanIn: this.fanAt, fanPh: this.still || this.fixed ? 0 : t * 2.2 });
+      this.rig.fan.setVisible(this.fanAt < 1);
     }
     if (this.mode === 'walk' && !this.fixed) addInto(P, walkPose(t * Math.PI * 2 / 0.9));
     const a = this.sampleTrack(now);

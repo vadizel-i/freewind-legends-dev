@@ -7,6 +7,7 @@ import wren from './wren.js';
 import nyx from './nyx.js';
 import thorne from './thorne.js';
 import bramble from './bramble.js';
+import vaelion from './vaelion.js';
 
 export const RIG2 = {
   aren4,
@@ -17,4 +18,5 @@ export const RIG2 = {
   nyx,
   thorne,
   bramble,
+  vaelion,
 };

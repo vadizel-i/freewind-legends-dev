@@ -11,6 +11,10 @@
 //   bx, by, br, bs — гримуар (Wren): сдвиг (px текстуры), наклон (°), добавка к масштабу («хлопок» при открытии);
 //   nock, bend, twang, bowR — лук (Thorne): тетива к кисти ближней руки (0…1), изгиб лука (0…1), дрожь тетивы (px),
 //                  наклон лука от вертикали (°). Тетива — Graphics от концов лука (data.parts.bow.tips).
+//   cy, cr       — корона (Vaelion): подъём над головой (px текстуры, «−» вверх) и наклон (°); голову она повторяет
+//                  наполовину (парит, а не надета);
+//   fanIn, fanS, fanPh — веер мечей (Vaelion): сложен (0 — раскрыт, 1 — спрятан за спиной), добавка к развороту (°,
+//                  от центра наружу), фаза покачивания (рад). Веер — 5 копий одной картинки data.parts.sword (data.fan).
 // Подол (skirt) и волосы сзади (hair_back) — на пружинах: догоняют цель (наклон торса / головы + шаг) с перелётом.
 const DEG = Math.PI / 180;
 // пружины: k — жёсткость, c — затухание (меньше 2√k — с перелётом)
@@ -20,6 +24,7 @@ export const rig2Zero = () => ({
   x: 0, y: 0, r: 0, hipY: 0, tr: 0, sy: 1, head: 0, headY: 0,
   armL: [0, 0, 0], armR: [0, 0, 0], legL: [0, 0], legR: [0, 0], skirt: 0, hair: 0,
   bx: 0, by: 0, br: 0, bs: 0, nock: 0, bend: 0, twang: 0, bowR: 0,
+  cy: 0, cr: 0, fanIn: 0, fanS: 0, fanPh: 0,
 });
 
 export function rig2Mix(a, b, t) {
@@ -47,6 +52,14 @@ export class Rig2 {
       return c;
     };
     for (const k of data.draw.root) this.root.add(build(k));
+    // веер мечей (Vaelion): за всем телом, на пивоте торса; 5 картинок меча вокруг гарды (пивот части sword)
+    if (data.fan && P.sword) {
+      const sw = P.sword;
+      this.fan = scene.add.container(0, 0);
+      this.fan.swords = data.fan.angles.map(() => scene.add.image(0, 0, sw.texture).setOrigin(sw.pivot[0] / sw.size[0], sw.pivot[1] / sw.size[1]));
+      this.fan.add(this.fan.swords);
+      this.root.addAt(this.fan, 0);
+    }
     this.spr = { skirt: { a: 0, v: 0 }, hair: { a: 0, v: 0 } };
     this.snap = true;
     const L = data.parts;
@@ -142,7 +155,28 @@ export class Rig2 {
         .setRotation((P.br ?? 0) * DEG).setScale(1 + (P.bs ?? 0));
     }
     if (n.bow) this.applyBow(P);
+    // корона: ребёнок головы, но наклон головы берёт наполовину — парит над ней
+    if (n.crown) n.crown.c.setPosition(n.crown.at[0], n.crown.at[1] + (P.cy ?? 0)).setRotation(((P.cr ?? 0) - P.head * 0.5) * DEG);
+    if (this.fan) this.applyFan(P);
     this.snap = false;
+  }
+
+  // Веер: повторяет позу торса (как плащ); мечи раскрываются от центра наружу (центральный первым), на раскрытии
+  // выходят из-за спины (вынос dist), проявляются и подрастают; покачивание — у каждого своя фаза
+  applyFan(P) {
+    const t = this.nodes.torso, sw = this.data.parts.sword, { angles, dist } = this.data.fan;
+    this.fan.setPosition(t.at[0], t.at[1] + P.hipY).setRotation(P.tr * DEG);
+    const open = 1 - Phaser.Math.Clamp(P.fanIn ?? 0, 0, 1);
+    const amax = Math.max(...angles.map(Math.abs)) || 1;
+    this.fan.swords.forEach((img, i) => {
+      const rank = Math.abs(angles[i]) / amax;                   // 0 — центральный, 1 — крайние
+      const k = Phaser.Math.Clamp(open * 1.5 - rank * 0.5, 0, 1);
+      const e = 1 - (1 - k) ** 3;
+      const a = (angles[i] + Math.sign(angles[i]) * (P.fanS ?? 0)) * e * DEG;
+      const d = dist[i] * e + 2.5 * Math.sin((P.fanPh ?? 0) + i * 1.3);
+      img.setPosition(sw.at[0] + d * Math.sin(a), sw.at[1] - d * Math.cos(a)).setRotation(a)
+        .setAlpha(Phaser.Math.Clamp(k * 2.5, 0, 1)).setScale(0.7 + 0.3 * e);
+    });
   }
 
   // Лук (ребёнок кисти дальней руки): держится вертикально (гасит поворот руки и торса), изгиб — растяжение по x;

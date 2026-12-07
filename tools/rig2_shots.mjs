@@ -162,6 +162,16 @@ if (await ev('!!rig2Lab.rig.nodes.grimoire')) {
   await shot('zoom_book_open', { zoom: [2.2, 160, -470], book: 'open', label: 'гримуар открыт' });
   await shot('zoom_pet', { zoom: [2.2, 160, -470], pet: 0.25, wing: 24, label: 'Nyx у плеча, взмах' });
 }
+// корона и веер мечей (Vaelion): веер сложен / раскрывается (середина) / вспышка каста; корона на наклоне головы, крупно
+if (await ev('!!rig2Lab.rig.fan')) {
+  await shot('fan_in', { fanIn: 1, label: 'веер сложен (спрятан)' });
+  await shot('fan_half', { fanIn: 0.45, label: 'веер раскрывается' });
+  await shot('act_fan_cast', { pose: { armL: [-70, -15, -25], armR: [-70, -15, -25], tr: 3, head: 9, fanS: 10, cy: -12 }, hands: 'open', label: 'каст: веер шире, корона выше' });
+  await shot('rest_nocrown', { crown: false, fanIn: 1, label: 'без короны и веера' });
+  await shot('zoom_crown', { zoom: [2.2, 0, -560], label: 'корона крупно' });
+  await shot('zoom_crown_tilt', { zoom: [2.2, 0, -560], pose: { head: 15, cy: -8 }, label: 'голова +15°: корона наполовину' });
+  await shot('zoom_fan', { zoom: [1.3, 0, -520], label: 'веер крупно' });
+}
 // подол и волосы сзади на пружинах: крайние качания (цель пружины ±7° подол, ±10° волосы)
 if (await ev('!!rig2Lab.rig.nodes.skirt')) {
   await shot('swing_back', { spring: { skirt: -7, hair: -10 }, label: 'подол −7°, волосы −10°' });

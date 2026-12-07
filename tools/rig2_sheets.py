@@ -74,7 +74,8 @@ diff = Image.open(os.path.join(DBG, f'{ID}_diff.png')).convert('RGB')
 asm = Image.open(os.path.join(DBG, f'{ID}_assembled.png')).convert('RGB')
 k = 1000 / diff.height
 has = lambda n: os.path.exists(os.path.join(SRC, f'{n}.png'))  # noqa: E731
-extra = [shot(n, BODY) for n in ('rest_noshield', 'rest_nostaff', 'rest_nobow', 'rest_bow_alt', 'rest_nobook', 'rest_book_open') if has(n)]
+extra = [shot(n, BODY) for n in ('rest_noshield', 'rest_nostaff', 'rest_nobow', 'rest_bow_alt', 'rest_nobook', 'rest_book_open',
+                                  'rest_nocrown') if has(n)]
 sheet('rest', [shot('rest', BODY), shot('rest_ref', BODY)] + extra +
       [(asm.resize((round(asm.width * k), 1000)), 'сборка (исходник)'),
        (diff.resize((round(diff.width * k), 1000)), 'разница с pose ×4')], 4 + len(extra), 0.5)
@@ -83,9 +84,11 @@ sheet('faces', [shot(n, FACE) for n in ('face_neutral', 'face_blink', 'face_hurt
 sheet('actions', [shot(n, BODY) for n in ('act_punch_wind', 'act_punch_hit', 'act_cast', 'act_crouch', 'act_kneel', 'act_fall',
                                          'act_hurt', 'act_joy', 'walk_0', 'walk_1.57', 'walk_3.14', 'act_block',
                                          'act_staff', 'swing_back', 'swing_fwd', 'act_bow_nock', 'act_bow_draw', 'act_bow_release',
-                                         'act_bow_draw_alt', 'act_book_cast', 'pet_front', 'pet_back') if has(n)], 6, 0.4)
+                                         'act_bow_draw_alt', 'act_book_cast', 'pet_front', 'pet_back', 'fan_in', 'fan_half',
+                                         'act_fan_cast') if has(n)], 6, 0.4)
 ZM = (0, 160, 720, 1160)
-zs = [shot(n, ZM) for n in ('zoom_bow_draw', 'zoom_book', 'zoom_book_open', 'zoom_pet') if has(n)]
+zs = [shot(n, ZM) for n in ('zoom_bow_draw', 'zoom_book', 'zoom_book_open', 'zoom_pet', 'zoom_crown', 'zoom_crown_tilt',
+                            'zoom_fan') if has(n)]
 if zs:
     sheet('items', zs, len(zs), 0.5)
 JB = (60, 280, 660, 1000)

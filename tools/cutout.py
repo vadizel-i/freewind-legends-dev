@@ -6,14 +6,15 @@ from PIL import Image, ImageFilter
 from scipy import ndimage
 
 
-def cutout(path):
+def cutout(path, tol=18):
+    # tol — допуск цвета фона: 18 для белого; у серого фона (Vaelion) тени волос того же тона — меньше (bg_tol)
     im = Image.open(path).convert("RGB")
     a = np.asarray(im).astype(np.int16)
     h, w, _ = a.shape
     border = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
     bg = np.median(border, axis=0)
     dist = np.abs(a - bg).max(axis=2)
-    near = dist < 18
+    near = dist < tol
     lab, n = ndimage.label(near)
     edge_labels = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])))
     edge_labels.discard(0)
