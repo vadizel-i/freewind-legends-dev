@@ -43,16 +43,17 @@ Each result keeps exactly the same canvas size, position and scale as the origin
 ## E1. noarms — без рук (к pose)
 ```
 Edit the attached image.
-PRESERVE: the exact same character, position on the canvas, scale, proportions, head, face, hair, colours, outline thickness, lighting, legs, feet and the background.
+PRESERVE: the exact same character, position on the canvas, scale, proportions, head, face, hair, colours, outline thickness, lighting, legs, feet and the background. Shoulder coverings keep exactly the same outline and size; belt, pouches, scrolls and everything hanging on the body stay exactly as they are, pixel-aligned with the original.
 CHANGE: remove both arms completely, from the lower edge of the shoulder covering down to and including the hands. Repaint the parts of the torso, clothing, fur, armour, belt and hips that were hidden behind the arms, continuing the existing folds, seams and patterns naturally. The shoulder coverings stay and simply end with the body underneath.
 DO NOT: move, crop, rescale or recolour anything; do not add new arms, hands, objects, shadows, effects or background details; do not change the head, hair, wings, tail or legs.
 ```
 
 ## E2. torso — без головы (к noarms)
+Прикреплять именно **noarms**, не pose (иначе ChatGPT возвращает торс с руками).
 ```
 Edit the attached image.
 PRESERVE: the exact same body, clothing, position on the canvas, scale, colours, outline thickness, lighting, legs and the background.
-CHANGE: remove the head completely — face, ears, all hair (including long hair hanging behind the back), hats, horns and anything worn on the head. Paint what was hidden: the top of the collar or neckline with the opening of the neck slightly visible inside it, and the clothing, mantle, fur or armour of the shoulders and back that the head and hair covered, continuing the existing shapes and patterns.
+CHANGE: remove the head completely — face, ears, all hair (including long hair hanging behind the back), hats, horns and anything worn on the head. Paint what was hidden: the top of the collar or neckline with the opening of the neck slightly visible inside it, and the clothing, mantle, fur or armour of the shoulders and back that the head and hair covered, continuing the existing shapes and patterns. The arms stay removed exactly as in the attached image: do not add arms, sleeves, bracers or hands back.
 DO NOT: move, crop, rescale or recolour anything; do not draw a new head or neck sticking out; do not add objects, shadows or effects.
 ```
 
@@ -60,14 +61,14 @@ DO NOT: move, crop, rescale or recolour anything; do not draw a new head or neck
 ```
 Edit the attached image.
 PRESERVE: the head exactly — face, eyes, expression, ears, the hair around the face and on top of the head, anything worn on the head — with the same size and position on the canvas, colours, outline and lighting.
-CHANGE: remove everything else: the body, clothing, arms, legs, held items and any long hair that hangs below the jawline behind the back (that is a separate part). Complete the head as a separate piece: paint the parts that were hidden by the collar or shoulders, and add a short neck below the chin, about one third of the head's height long, ending in a soft rounded edge (it will slide under the collar). Fill everything else with the plain background colour of the original.
+CHANGE: remove everything else: the body, clothing, arms, legs, held items and any long hair that hangs below the jawline behind the back (that is a separate part). Complete the head as a separate piece: paint the parts that were hidden by the collar or shoulders, and add a short, fairly wide neck below the chin (as wide as the inside of the collar), about one third of the head's height long, ending in a soft rounded edge (it will slide under the collar). Fill everything else with the plain background colour of the original.
 DO NOT: move, rescale or turn the head; do not change the face, eyes or hairstyle; do not add a body, shadow or effects.
 ```
 
 ## E4. hair_back — длинные волосы сзади (к pose)
 ```
 Edit the attached image.
-PRESERVE: the long hair (or braid, ponytail) that hangs behind the head and back — its exact shape, colour, outline, size and position on the canvas.
+PRESERVE: the long hair (or braid, ponytail) that hangs behind the head and back — its exact shape, colour, outline, size and position on the canvas. Keep every lock exactly as long and in the same place as in the original, including the ends that were partly hidden behind the arm.
 CHANGE: keep ONLY this back hair as a separate piece and remove everything else (head, face, body, clothing, arms, legs). Complete the parts of the hair that were hidden behind the head, the shoulders or the body, so the hair piece is whole; its top starts at the back of the crown as a smooth rounded edge (it will sit under the head). Fill everything else with the plain background colour of the original.
 DO NOT: move or rescale the hair; do not add a head, face or body; no shadow, no effects.
 ```

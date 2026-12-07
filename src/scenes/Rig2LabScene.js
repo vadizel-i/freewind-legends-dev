@@ -24,6 +24,9 @@ const POSES = {
   castPush: { armL: [-70, -15, -25], armR: [-70, -15, -25], tr: 3, head: 9 },
   crouch: { hipY: 46, tr: 9, head: -6, armL: [-25, -40, 0], armR: [-25, -40, 0] },
   // «все на колено»: дальняя нога (R) стопой вперёд, ближняя (L) коленом вниз, стопа назад
+  // в мантии (архетип «подол», у рига есть skirt) вместо колена — присед с опущенным подолом: сапоги на месте,
+  // из-под мантии не выходят бедро и сапог вбок (docs/rig2_test_report.md, Naia)
+  kneelRobe: { hipY: 62, tr: 7, head: 7, armL: [-12, -30, 0], armR: [-35, -60, 0] },
   kneel: { hipY: 128, tr: 6, head: 7, footR: [70, 0], footL: [-115, -14], armL: [-12, -30, 0], armR: [-35, -60, 0] },
   fallBuckle: { hipY: 40, tr: -10, head: -10, armL: [20, -20, 0], armR: [20, -20, 0] },
   fallDown: { r: -86, y: -58, x: 330, hipY: 30, tr: -6, head: -12, armL: [60, -10, 0], armR: [40, -30, 0], footL: [20, -20], footR: [40, -10] },
@@ -210,8 +213,11 @@ export class Rig2LabScene extends Phaser.Scene {
   }
 
   kneel() {
-    this.play('на колено', [[0, {}], [450, POSES.kneel], [1500, POSES.kneel], [1950, {}]]);
+    const k = this.kneelPose();
+    this.play(this.rig.nodes.skirt ? 'на колено (в мантии — присед)' : 'на колено', [[0, {}], [450, k], [1500, k], [1950, {}]]);
   }
+
+  kneelPose() { return this.rig.nodes.skirt ? POSES.kneelRobe : POSES.kneel; }
 
   fall() {
     this.face = 'hurt';
@@ -244,6 +250,7 @@ export class Rig2LabScene extends Phaser.Scene {
     this.track = null;
     this.setShield(shield);
     this.mode = 'idle';
+    if (pose === 'kneel') pose = this.kneelPose();
     this.fixed = addInto(zero(), typeof pose === 'string' ? POSES[pose] : pose);
     if (walk !== null) addInto(this.fixed, walkPose(walk));
     this.face = face;
