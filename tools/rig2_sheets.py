@@ -53,6 +53,22 @@ if has_flyer := os.path.exists(os.path.join(SRC, 'fly_rest.png')):
     FLY = (60, 200, 660, 860)
     sheet('rest', [shot(n, FLY) for n in ('fly_rest', 'fly_ref', 'fly_blink', 'fly_up', 'fly_down', 'fly_fold')], 3, 0.5)
     sys.exit(0)
+if os.path.exists(os.path.join(SRC, 'joint_q_tail.png')):         # четвероногий (Bramble): свои листы
+    QB = (0, 420, 720, 1220)
+    diff = Image.open(os.path.join(DBG, f'{ID}_diff.png')).convert('RGB')
+    asm = Image.open(os.path.join(DBG, f'{ID}_assembled.png')).convert('RGB')
+    lines = Image.open(os.path.join(DBG, f'{ID}_lines.png')).convert('RGB')
+    k = 800 / diff.height
+    big = lambda im: im.resize((round(im.width * k), 800))  # noqa: E731
+    sheet('rest', [shot('rest', QB), shot('rest_ref', QB), (big(asm), 'сборка (исходник)'), (big(diff), 'разница с pose ×4'),
+                   (big(lines), 'линии ног и пивоты')], 5, 0.5)
+    sheet('faces', [shot(n, (0, 160, 720, 960)) for n in ('face_neutral', 'face_blink')], 2, 0.5)
+    sheet('actions', [shot(n, QB) for n in ('walk_0', 'walk_1.57', 'walk_3.14', 'walk_4.71', 'act_lunge_wind', 'act_lunge_hit',
+                                           'act_swipe_up', 'act_swipe_hit', 'act_rear', 'act_roar', 'act_hurt', 'act_fall_buckle',
+                                           'act_fall')], 5, 0.4)
+    sheet('joints', [shot(n, (0, 160, 720, 960)) for n in ('joint_q_neck_down', 'joint_q_neck_up', 'joint_q_tail', 'joint_q_tail_back',
+                                                          'joint_q_legs_fwd', 'joint_q_legs_back', 'joint_q_knee')], 4, 0.5)
+    sys.exit(0)
 # покой: сборка, сборка + pose 50%, карта разницы сборки с pose (cut_hero2 --debug, канва исходника)
 diff = Image.open(os.path.join(DBG, f'{ID}_diff.png')).convert('RGB')
 asm = Image.open(os.path.join(DBG, f'{ID}_assembled.png')).convert('RGB')

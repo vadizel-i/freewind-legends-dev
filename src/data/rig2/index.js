@@ -6,6 +6,7 @@ import naia5 from './naia5.js';
 import wren from './wren.js';
 import nyx from './nyx.js';
 import thorne from './thorne.js';
+import bramble from './bramble.js';
 
 export const RIG2 = {
   aren4,
@@ -15,4 +16,5 @@ export const RIG2 = {
   wren,
   nyx,
   thorne,
+  bramble,
 };

@@ -14,7 +14,7 @@
 // Подол (skirt) и волосы сзади (hair_back) — на пружинах: догоняют цель (наклон торса / головы + шаг) с перелётом.
 const DEG = Math.PI / 180;
 // пружины: k — жёсткость, c — затухание (меньше 2√k — с перелётом)
-const SPRING = { skirt: { k: 90, c: 9 }, hair: { k: 55, c: 6.5 } };
+const SPRING = { skirt: { k: 90, c: 9 }, hair: { k: 55, c: 6.5 }, tail: { k: 60, c: 5 } };
 
 export const rig2Zero = () => ({
   x: 0, y: 0, r: 0, hipY: 0, tr: 0, sy: 1, head: 0, headY: 0,
@@ -75,6 +75,7 @@ export class Rig2 {
   // Подменить картинку части на альтернативу (head → head_blink, armL_hand → armL_hand_open); null — вернуть свою
   setAlt(key, alt = null) {
     const n = this.nodes[key];
+    if (!n) return;                 // нет такой части (у четвероногого нет кистей)
     const name = alt ? `${key}_${alt}` : key;
     if (n.cur === name) return;
     const p = this.data.parts[name];
@@ -186,5 +187,35 @@ export class Rig2Flyer extends Rig2 {
     const sx = 1 - 0.45 * Phaser.Math.Clamp(P.fold, 0, 1);
     n.wingR.c.setRotation(P.wing * DEG).setScale(sx, 1);
     n.wingL.c.setRotation(-P.wing * DEG).setScale(sx, 1);
+  }
+}
+
+// Архетип «четвероногий» (Bramble, Л1c-3): тело (пивот — бедро задних ног), голова, хвост и 4 ноги — дети тела.
+// Ноги K = HN, HF, FN, FF (Hind/Front × Near/Far), каждая — [upper, lower] в градусах («+» по часовой; у зверя
+// лицом вправо «вперёд» — минус). Поза: x, y, r — вся фигура вокруг опоры; by — тело вниз (px текстуры), bt — наклон
+// тела вокруг бедра задних (дыбы — минус), задние ноги его гасят (стоят); sy — дыхание (scaleY картинки тела);
+// head, headY — голова вокруг шеи; tail — добавка к цели пружины хвоста.
+export const quadZero = () => ({ x: 0, y: 0, r: 0, by: 0, bt: 0, sy: 0, head: 0, headY: 0, tail: 0,
+  HN: [0, 0], HF: [0, 0], FN: [0, 0], FF: [0, 0] });
+
+export class Rig2Quad extends Rig2 {
+  constructor(...args) {
+    super(...args);
+    this.spr.tail = { a: 0, v: 0 };
+  }
+
+  apply(P) {
+    const n = this.nodes, b = this.base;
+    this.root.setPosition(b.x + P.x * b.scale, b.y + P.y * b.scale).setRotation(P.r * DEG);
+    n.body.c.setPosition(n.body.at[0], n.body.at[1] + P.by).setRotation(P.bt * DEG);
+    n.body.img.setScale(1, 1 + P.sy);
+    for (const [k, L] of Object.entries(this.data.legs)) {
+      n[`leg${k}_upper`].c.setRotation((P[k][0] - (L.hind ? P.bt : 0)) * DEG);
+      n[`leg${k}_lower`].c.setRotation(P[k][1] * DEG);
+    }
+    n.head.c.setPosition(n.head.at[0], n.head.at[1] + P.headY).setRotation(P.head * DEG);
+    // хвост: пружина; наклон тела и шаг задних ног его раскачивают
+    n.tail.c.setRotation(this.spring('tail', P.tail + P.bt * 0.6 + (P.HN[0] - P.HF[0]) * 0.25) * DEG);
+    this.snap = false;
   }
 }

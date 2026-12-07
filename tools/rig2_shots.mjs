@@ -95,6 +95,26 @@ if (await ev("rig2Lab.rd.archetype === 'flyer'")) {
   cleanup();
   process.exit(0);
 }
+// четвероногий (Bramble): покой, моргание, ходьба, рывок, лапа, дыбы и рёв, боль, падение, крайние углы суставов
+if (await ev("rig2Lab.rd.archetype === 'quad'")) {
+  await shot('rest', { label: 'покой' });
+  await shot('rest_ref', { ref: true, label: 'покой + pose 50%' });
+  const hz = [2.2, 175, -290];
+  await shot('face_neutral', { zoom: hz, label: 'нейтрально' });
+  await shot('face_blink', { zoom: hz, face: 'blink', label: 'моргание' });
+  for (const ph of [0, 1.57, 3.14, 4.71]) await shot(`walk_${ph}`, { walk: ph, label: `ходьба φ=${ph}` });
+  for (const [name, pose, face] of [['act_lunge_wind', 'lungeWind'], ['act_lunge_hit', 'lungeHit'], ['act_swipe_up', 'swipeUp'],
+    ['act_swipe_hit', 'swipeHit'], ['act_rear', 'rear'], ['act_roar', 'roar'], ['act_hurt', 'hurt', 'blink'],
+    ['act_fall_buckle', 'fallBuckle', 'blink'], ['act_fall', 'fallDown', 'blink']]) await shot(name, { pose, face, label: name.replace('act_', '') });
+  const qj = await ev(`(async () => (await import('./src/scenes/Rig2LabScene.js')).QJOINTS)()`);
+  for (const j of qj) await shot(`joint_${j.id}`, { pose: j.pose, zoom: j.zoom, label: j.label });
+  await shot('joint_q_tail_back', { pose: { tail: -20 }, zoom: [2.2, -140, -250], label: 'хвост −20°' });
+  writeFileSync(join(OUT, 'shots.json'), JSON.stringify(shots, null, 1));
+  console.log(`кадров: ${shots.length} → ${OUT}`);
+  if (errors.length) fail(errors[0]);
+  cleanup();
+  process.exit(0);
+}
 // покой и референс
 await shot('rest', { label: 'покой' });
 await shot('rest_ref', { ref: true, label: 'покой + pose 50%' });

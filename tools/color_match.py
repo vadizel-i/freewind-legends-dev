@@ -41,7 +41,11 @@ def border_bg(a):
 
 
 def fit_canvas(a, shape, bg):
-    """Подогнать холст под размер эталона (лишнее обрезать, недостающее залить фоном)."""
+    """Подогнать холст под размер эталона (лишнее обрезать, недостающее залить фоном). Те же пропорции, другой размер
+    (ChatGPT вернул правку 1254² к pose 1024², Bramble head) — та же рамка: масштабировать целиком."""
+    if a.shape[:2] != shape[:2] and abs(a.shape[0] / a.shape[1] - shape[0] / shape[1]) < 0.01:
+        im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((shape[1], shape[0]), Image.LANCZOS)
+        a = np.asarray(im).astype(np.float32)
     out = np.empty(shape, np.float32)
     out[:] = bg
     h, w = min(shape[0], a.shape[0]), min(shape[1], a.shape[1])

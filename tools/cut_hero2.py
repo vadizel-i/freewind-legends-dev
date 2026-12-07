@@ -116,6 +116,30 @@ HEROES2 = {
         archetype='flyer', S=0.2, files='art_in/heroes/nyx',
         wing_k=0.5, root=(70, -40), far_dark=0.7,
     ),
+    # Bramble — архетип «четвероногий» (Л1c-3), канва 1024², лицом вправо. Тело — nolegs (Q1), в зоне головы — torso
+    # (вторая цепочка E2: голова снята, в гриве — «гнездо» шеи). Все 4 ноги видны на pose и режутся из неё
+    # многоугольником poly; ноги ПОВЕРХ тела (брюхо у nolegs ниже верха манжет на 30–50 px — под телом манжеты
+    # спрятались бы), верх ноги и бока в зоне шерсти тела — мягко (feather): при повороте лапы край не виден.
+    # Нога = upper (от верха до манжеты) + lower (манжета из листьев и лапа, над upper; knee — линия по верху манжеты).
+    # near — ближние (рисуются над дальними, бока мягкие). Пивоты: hip — плечо/бедро ноги, knee_c — центр на knee.
+    # Хвост — над телом на пружине (пиксели из pose, см. tail_line).
+    'bramble': dict(
+        archetype='quad', S=0.6, F=26,
+        legs=dict(
+            HF=dict(near=False, poly=[(312, 735), (452, 735), (462, 990), (282, 990), (286, 815)], knee=[(285, 842), (460, 842)],
+                    hip=(372, 772), knee_c=(368, 846)),
+            FF=dict(near=False, poly=[(655, 705), (868, 705), (880, 990), (664, 990)], knee=[(660, 790), (880, 798)],
+                    hip=(762, 735), knee_c=(758, 796)),
+            HN=dict(near=True, poly=[(92, 668), (352, 668), (372, 740), (318, 800), (296, 990), (55, 990), (55, 760)],
+                    knee=[(55, 782), (330, 790)], hip=(218, 712), knee_c=(185, 788)),
+            FN=dict(near=True, poly=[(410, 680), (668, 680), (676, 990), (425, 990)], knee=[(420, 783), (676, 783)],
+                    hip=(545, 718), knee_c=(540, 785)),
+        ),
+        # хвост: Q2 даёт только маску (+12 px) — у Q2 жёсткий обод по основанию и цвет темнее; пиксели — из pose.
+        # tail_line — основание хвоста (x по y, сверху вниз): левее — хвост (с тела срезается), правее на F — мягкий
+        # заход хвоста на круп (тело там остаётся).
+        neck=(745, 585), tail_base=(200, 548), tail_line=[(238, 452), (200, 530), (158, 610)],
+    ),
 }
 
 
@@ -257,6 +281,8 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     if cfg.get('archetype') == 'flyer':
         return flyer(a, cfg)
+    if cfg.get('archetype') == 'quad':
+        return quad(a, cfg)
 
     def load(name, path=None):
         im, _, _, _ = cutout(path or os.path.join(a.src, f'{a.hero}_{name}.png'))
@@ -817,6 +843,122 @@ def flyer(a, cfg):
     print('rig2 →', path, '| центр тела', c.round(1).tolist(), '| корень крыла', rt.round(1).tolist())
 
 
+def quad(a, cfg):
+    """Архетип «четвероногий» (Bramble, Л1c-3; ART_BIBLE §2.2). Вход (одна канва, после color_match):
+    pose, nolegs (Q1), torso (E2 ко второй цепочке: без головы), head (+blink) (E3/E5), tail (Q2); noarms — только
+    в сверку совмещения. Части: body (nolegs, в зоне головы — torso), head, head_blink, tail, leg<K>_upper/_lower
+    для K = HN, HF, FN, FF (Hind/Front × Near/Far). Пивоты: root — опора (середина лап на земле), body — бедро задних
+    ног (дыбы — поворот вокруг него), ноги — плечо/бедро и верх манжеты, голова — шея, хвост — корень."""
+    from PIL import ImageDraw
+    S, F = cfg['S'], cfg['F']
+
+    def load(name):
+        im, _, _, _ = cutout(os.path.join(a.src, f'{a.hero}_{name}.png'))
+        arr = np.asarray(im).astype(np.float32).copy()
+        white = (arr[..., :3].min(axis=2) >= 238) & (arr[..., 3] > 0)          # см. main: крупные белые пятна — фон
+        lab_, n_ = ndi.label(white)
+        if n_:
+            sz_ = ndi.sum(white, lab_, range(1, n_ + 1))
+            arr[ndi.binary_dilation(np.isin(lab_, [i + 1 for i, v in enumerate(sz_) if v > 80]), iterations=1), 3] = 0
+        return arr
+
+    names = ['pose', 'nolegs', 'torso', 'noarms', 'head', 'head_blink', 'tail']
+    img = {n: load(n) for n in names}
+    P = img['pose']
+    H, W = P.shape[:2]
+    for n in names:
+        if img[n].shape[:2] != (H, W):
+            raise SystemExit(f'{n}: другой размер канвы {img[n].shape[:2]} ≠ {(H, W)} — сначала tools/color_match.py')
+        # край без белой каймы: ноги и хвост режутся из pose, их край ложится на тело — цвет полупрозрачной
+        # каймы (смешан с белым фоном) заменить цветом ближайшего непрозрачного пикселя
+        solid = ndi.binary_erosion(img[n][..., 3] >= 250, iterations=1)
+        img[n][..., :3] = np.where(solid[..., None], img[n][..., :3], nearest_fill(img[n][..., :3], solid))
+    gy, gx = np.mgrid[0:H, 0:W]
+    pa = P[..., 3] > 128
+    hm0 = img['head'][..., 3] > 128
+    top = gy < 600                                   # выше брюха и ног: то, что Q1 / E2 обязаны сохранить
+    dil = lambda m, k=4: ndi.binary_dilation(m, iterations=k)  # noqa: E731
+    checks = [
+        ('nolegs', 'pose', dil(pa | (img['nolegs'][..., 3] > 128)) & top),
+        ('noarms', 'pose', dil(pa | (img['noarms'][..., 3] > 128)) & top),
+        ('torso', 'pose', dil(pa | (img['torso'][..., 3] > 128)) & top & ~dil(hm0, 14)),
+        ('head', 'pose', dil(hm0) & (gy < cfg['neck'][1] - 60)),
+        ('head_blink', 'head', dil(hm0) & (gy < 400)),
+        ('tail', 'pose', dil(img['tail'][..., 3] > 128)),
+    ]
+    align = {}
+    for mov, ref, region in checks:
+        d, dy, dx = best_shift(img[ref], img[mov], region)
+        d0 = float(np.abs(comp_white(img[ref]) - comp_white(img[mov])).mean(2)[region].mean())
+        shifted = max(abs(dx), abs(dy)) > 2
+        if shifted:
+            img[mov] = np.roll(img[mov], (dy, dx), (0, 1))
+        align[mov] = dict(to=ref, dx=dx, dy=dy, diff=round(d0, 2), diff_best=round(d, 2), fixed=shifted)
+        print(f'align {mov:11s} → {ref:7s}: сдвиг ({dx:+d},{dy:+d}) px, разница {d0:.2f} → {d:.2f}' + ('  ВЫРОВНЕНО' if shifted else ''))
+
+    parts = {}
+    # --- тело: nolegs; в зоне головы (её силуэт + 10 px, мягкий край) — torso; хвост, торчащий из тела, — срезать
+    N, T = img['nolegs'], img['torso']
+    hm = img['head'][..., 3] > 20
+    w = np.clip(ndi.gaussian_filter(dil(hm, 10).astype(np.float32), 4) * 1.6 - 0.3, 0, 1)[..., None]
+    brgb = N[..., :3] * (1 - w) + T[..., :3] * w
+    balpha = N[..., 3] * (1 - w[..., 0]) + T[..., 3] * w[..., 0]
+    tl = np.array(cfg['tail_line'], float)
+    lx = np.interp(gy, tl[:, 1], tl[:, 0])                          # x основания хвоста в строке y
+    tz = dil(img['tail'][..., 3] > 128, 12)
+    left = gx < lx
+    balpha = np.where(tz & left, 0, balpha)
+    tail_rgb = P[..., :3]
+    tail_a = P[..., 3] * tz * np.clip((lx + F - gx) / F, 0, 1)
+    print('хвост: срезано с тела', int((tz & left & pa).sum()), 'px')
+    legs = cfg['legs']
+    hip_b = np.mean([legs['HN']['hip'], legs['HF']['hip']], 0)
+    parts['body'] = dict(rgb=brgb, alpha=balpha, pivot=hip_b, parent='root', alt_of=None)
+    # --- голова и хвост
+    for key in ('head', 'head_blink'):
+        parts[key] = dict(rgb=img[key][..., :3], alpha=img[key][..., 3], pivot=np.array(cfg['neck'], float), parent='body',
+                          alt_of='head' if key == 'head_blink' else None)
+    parts['tail'] = dict(rgb=tail_rgb, alpha=tail_a, pivot=np.array(cfg['tail_base'], float), parent='body', alt_of=None)
+    # --- ноги из pose: многоугольник, мягкий верх (и бока у ближних — по шерсти тела), lower = манжета + лапа
+    for k, L in legs.items():
+        q = Image.new('L', (W, H), 0)
+        ImageDraw.Draw(q).polygon([tuple(p) for p in L['poly']], fill=255)
+        Q = np.asarray(q) > 0
+        ky = line_y(L['knee'], np.arange(W))[None, :]
+        y_top = min(p[1] for p in L['poly'])
+        fade = np.clip((gy - y_top) / F, 0, 1)
+        if L['near']:
+            side = np.clip(ndi.distance_transform_edt(Q) / F, 0, 1)
+            fade = np.minimum(fade, np.where(gy < ky - 20, side, 1))
+        base = P[..., 3] * Q
+        parts[f'leg{k}_upper'] = dict(rgb=P[..., :3], alpha=base * fade * (gy < ky + 30), pivot=np.array(L['hip'], float),
+                                      parent='body', alt_of=None)
+        parts[f'leg{k}_lower'] = dict(rgb=P[..., :3], alpha=base * np.clip((gy - (ky - 12)) / 16, 0, 1),
+                                      pivot=np.array(L['knee_c'], float), parent=f'leg{k}_upper', alt_of=None)
+    ys = np.nonzero(pa)[0]
+    foot = np.array([np.mean([L['knee_c'][0] for L in legs.values()]), float(ys.max())])
+    pivots_src = {'root': foot}
+    for key, p in parts.items():
+        pivots_src[key] = p['pivot']
+    meta = save_parts(a, parts, pivots_src, S)
+    premult_resize(Image.fromarray(np.clip(P, 0, 255).astype(np.uint8)), S).save(os.path.join(a.out, f'{a.hero}_ref.png'))
+    sc = lambda v: round(float(v) * S, 1)  # noqa: E731
+    order = ['legHF_upper', 'legFF_upper', 'legHN_upper', 'legFN_upper']     # дальние, потом ближние
+    draw = dict(root=['body'], body=['self', 'tail'] + order + ['head'], **{f'leg{k}_upper': ['self', f'leg{k}_lower'] for k in legs})
+    data = dict(id=a.hero, archetype='quad', S=S, dir=a.out.replace('\\', '/') + '/',
+                ref=dict(texture=f'{a.hero}_ref', foot=[sc(foot[0]), sc(foot[1])]),
+                draw=draw, parts=meta, legs={k: dict(near=L['near'], hind=k[0] == 'H') for k, L in legs.items()},
+                height=sc(foot[1] - ys.min()), align=align)
+    os.makedirs(a.rig_out, exist_ok=True)
+    path = os.path.join(a.rig_out, f'{a.hero}.js')
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(f'// Сгенерировано: python tools/cut_hero2.py {a.hero} --in art_in/heroes/matched. Не править руками — перезапустить команду.\n')
+        f.write(f'export default {json.dumps(data, ensure_ascii=False, indent=1)};\n')
+    print('rig2 →', path, '| опора', foot.round(1).tolist(), '| бедро тела', hip_b.round(1).tolist())
+    if a.debug:
+        debug_out(a, data, parts, P, H, W, cfg, None)
+
+
 def debug_out(a, data, parts, P, H, W, cfg, cut):
     """Сборка в покое против pose: карта разницы; части на сером; линии разреза поверх pose."""
     from PIL import ImageDraw
@@ -855,13 +997,21 @@ def debug_out(a, data, parts, P, H, W, cfg, cut):
             pm = P[..., 3] > 128
             print('mean diff in char area', round(float(d[pm].mean()), 2), '| px с разницей > 40:', int((d[pm] > 40).sum()))
     # линии
-    im = Image.fromarray(np.clip(P, 0, 255).astype(np.uint8)).convert('RGB')
+    im = Image.fromarray(np.clip(comp_white(P), 0, 255).astype(np.uint8))      # на белом (у quad цвет фона под каймой залит)
     dr = ImageDraw.Draw(im)
-    for side in 'LR':
+    if cfg.get('archetype') == 'quad':           # ноги: многоугольник (жёлтый) и линия манжеты (красная)
+        for L in cfg['legs'].values():
+            dr.line(L['poly'] + L['poly'][:1], fill=(255, 220, 0), width=2)
+            dr.line(L['knee'], fill=(255, 0, 0), width=2)
+        side_list = ''
+    else:
+        side_list = 'LR'
+    for side in side_list:
         for k in ('elbow', 'wrist'):
             dr.line(cfg['arms'][side][k], fill=(255, 0, 0), width=2)
         dr.line(cfg['knee'][side], fill=(255, 0, 0), width=2)
-    dr.line([(x, cut[x]) for x in range(0, W, 4)], fill=(0, 120, 255), width=2)
+    if cut is not None:
+        dr.line([(x, cut[x]) for x in range(0, W, 4)], fill=(0, 120, 255), width=2)
     for k, m in data['parts'].items():
         if m.get('altOf'):
             continue

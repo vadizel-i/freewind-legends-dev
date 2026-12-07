@@ -507,3 +507,123 @@ Do not draw a bow or a string. Everything else pixel-identical.
 ### Можно ли запускать цепочки «маг с предметом», «летун», «лучник» как есть
 **Маг и летун — да**, правок промптов нет. **Лучник — да для тела и лука**; для натяжения к щеке — [ПРЕДЛОЖЕНИЕ] E9
 выше (внесено 07.12, ждёт картинки), и стрела для боя.
+
+## Bramble (bramble) — архетип «четвероногий» (Л1c-3)
+
+07.12, Claude. Вход: `art_in/heroes/bramble_{pose,nolegs,head,head_blink,tail}` + вторая цепочка `noarms`, `torso`;
+всё подогнано `color_match` (ΔE после: nolegs 1.6, torso 1.6, noarms 1.3, head 2.2, head_blink 2.3, tail 4.4).
+
+### Итог одной строкой
+**Четвероногий режется и оживает: дыхание, диагональная ходьба, рывок, удар лапой, дыбы с рёвом, боль и падение
+читаются.** Цепочка Q1 → E3 → Q2 → E5 для мобов годится, но с тремя правками промптов: Q1 опускает брюхо, тело
+без головы нужно отдельной правкой (взяли `torso` из второй цепочки), а Q2 даёт хвост с жёстким ободом. Тексты — ниже.
+
+### Как запустить
+```
+python tools/color_match.py art_in/heroes/bramble
+python tools/cut_hero2.py bramble --in art_in/heroes/matched --debug tools/smoke_out/rig2_dbg
+node tools/rig2_shots.mjs bramble && python tools/rig2_sheets.py bramble   # 24 кадра → docs/rig2_bramble_*.png
+```
+Стенд: `?lab&rig2=bramble`. Кнопки: покой (дыхание, хвост качается, моргание раз в 2–5 с), ходьба, рывок, лапа,
+«рёв, дыбы», боль, падение, моргание, реф 50%, зум ×2, суставы (6 крайних углов по кругу).
+
+### Кадры
+- `docs/rig2_bramble_rest.png` — покой; + pose 50%; сборка; разница ×4; многоугольники ног, линии манжет и пивоты.
+- `docs/rig2_bramble_actions.png` — ходьба (4 фазы), рывок (замах, удар), лапа (замах, удар), дыбы, рёв, боль,
+  падение (подламывается, лёг).
+- `docs/rig2_bramble_faces.png` — нейтрально / моргание. `docs/rig2_bramble_joints.png` — шея ±, хвост ±20°,
+  ноги вперёд −35° и назад +30°, манжета +60°.
+
+### Совмещение правок с pose
+| Правка | С чем | Сдвиг | Разница цвета | Итог |
+|---|---|---|---|---|
+| Q1 nolegs | pose (выше брюха) | (0, 0) | 2.6 | годится; брюхо перерисовано на 30–50 px ниже и круглее (см. правку Q1) |
+| E1b noarms (2-я цепочка) | pose | (0, 0) | 2.6 | не нужен (передние ноги сняты, задние на месте) |
+| E2b torso (2-я цепочка) | pose (без зоны головы) | (0, 0) | 4.2 | **нужен**: тело без головы, в гриве «гнездо» шеи |
+| E3 head | pose | (0, 0) | 7.5 | годится; ChatGPT вернул канву **1254²** (та же рамка ×1.22) — `color_match` теперь масштабирует |
+| E5 blink | head | (0, 0) | 2.5 | годится |
+| Q2 tail | pose | (0, +1) | 27 | форма та же, но **жёсткий тёмный обод по основанию** и темнее — взята только маска |
+Сборка в покое против pose: 8.4 (у гуманоидов 8.2–9.5). Разница — полоса мягкого верха ног (там под ногой брюхо
+nolegs) и мех у груди под головой (torso); на сборке на глаз не видно.
+
+### Что выбрано из двух цепочек
+- **Тело** — `nolegs` (без ног, мягкое брюхо), но в зоне головы (силуэт головы + 10 px, мягкий край) — `torso`:
+  у `nolegs` голова осталась, и при кивке/рёве голова тела вылезала бы из-под головы-части. `noarms` не нужен.
+- **Голова** (+ моргание) — E3/E5, с гривой и цветами; шея — пивот в основании гривы, ±15–20° без щелей.
+- **Хвост** — пиксели из **pose** (маска — по Q2 + 12 px), основание — линия `tail_line`: левее хвост, с тела
+  срезан; правее хвост мягко (26 px) заходит на круп. На пружине (покой, шаг, дыбы раскачивают).
+- **Ноги ×4** — все видны на pose (дальние копировать не пришлось) и режутся из неё многоугольником; нога =
+  upper (бедро/плечо до манжеты) + lower (манжета из листьев + лапа, рисуется над upper, линия по верху манжеты).
+  **Ноги поверх тела**, не под ним: брюхо у `nolegs` на 30–50 px ниже верха манжет — под телом манжеты спрятались бы.
+  Верх ноги мягкий (26 px), у ближних мягкие и бока выше манжеты (там шерсть ноги переходит в шерсть тела).
+  Края всех частей без белой каймы (цвет полупрозрачного края — с ближайшего непрозрачного пикселя).
+
+### Как устроен «четвероногий»
+- **Части** (`cut_hero2.py`, `quad()`): `body` (пивот — бедро задних ног), `head`/`head_blink`, `tail`,
+  `leg{HN,HF,FN,FF}_{upper,lower}` (Hind/Front × Near/Far). Порядок: тело → хвост → дальние ноги → ближние → голова.
+  Масштаб S = 0.6 (медведь 540×430 px на стенде 720).
+- **Рантайм** (`Rig2Quad`, `quadZero`): поза `x, y, r` (вся фигура), `by` (тело вниз), `bt` (наклон тела вокруг
+  бедра задних — задние ноги его гасят и стоят: «на дыбы»), `sy` (дыхание), `head, headY`, `tail` (+ пружина),
+  ноги `HN/HF/FN/FF: [upper, lower]`.
+- **Ходьба** — диагональная: HN с FF в фазе, HF с FN в противофазе, ±16°, лапа в воздухе подогнута (lower до 28°),
+  тело качается на 3 px, голова кивает, хвост в такт. **Рывок** — присел назад → бросок на 95 px, передние вперёд,
+  задние толкают. **Лапа** — ближняя передняя вверх-вперёд с подогнутой лапой → удар вниз-вперёд, тело следом.
+  **Дыбы + рёв** — тело −32…−36°, передние подогнуты у груди, голова вверх, рёв — тряска головы. **Боль** — отшатнулся,
+  голова вниз, глаза зажмурены (моргание). **Падение** — ноги подламываются → лёг на брюхо врастяжку.
+
+### Не идеально
+- **Пасть закрыта** — рёв читается позой (дыбы + голова вверх + тряска), но не лицом. Для мобов-зверей с рёвом/укусом
+  нужна эмоция «пасть открыта» (как E6 hurt) — текст ниже.
+- Манжета +60° и ноги ±35° — на верхе ноги видна «двойная» шерсть тела, у манжеты щёлочки; в ходьбе (±16°, 28°) чисто.
+- Падение «на брюхо» — лапы врастяжку выглядят плоско; для смерти моба лучше лечь + растворение (кодом), а не поза.
+
+### Главный вывод: цепочка для мобов-четвероногих (кабан Hearthwood M0 и дальше)
+**Годится**, код готов (`archetype: 'quad'` + многоугольники ног и линии манжет в конфиге — 10 минут разметки на
+моба). Чтобы не повторять обходы Bramble, **[ПРЕДЛОЖЕНИЕ]** — правки промптов `00_rig_edits.md` и §2.3:
+
+**1. Q1 nolegs — не опускать брюхо, та же канва** (замена абзаца CHANGE и добавка в PRESERVE):
+```
+PRESERVE: ... position on the canvas, scale, canvas size and the background.
+CHANGE: remove all four legs completely, from where they join the body (under the shoulder fur and the hip fur) down to the paws. Repaint only the underside of the body that was hidden behind the legs, continuing the existing fur. Keep the underside at the same height where the legs joined the body: the belly must not hang lower or bulge rounder than the original body line.
+```
+(Если брюхо всё равно ниже — не страшно: код кладёт ноги поверх тела; правка нужна, чтобы манжеты не прятались.)
+
+**2. Новая Q3 nohead — тело без головы (к nolegs)**, без неё голова не может кивать/реветь (у Bramble выручил `torso`
+второй цепочки, но он сделан к noarms — лишний шаг). Цепочка: pose → Q1 nolegs → **Q3 nohead (к nolegs)** → E3 head → E5 blink (→ Q4 roar*):
+```
+Edit the attached image.
+PRESERVE: the body exactly — fur, the mane or ruff around the neck, anything growing on the back, the tail, colours, outline, lighting, position on the canvas, scale, canvas size and the background.
+CHANGE: remove the head completely — face, ears, muzzle, horns or tusks, anything worn or growing on the head. Where the head joined the body, paint the inside of the neck fur or ruff as a soft, slightly hollow opening, as if the head had been lifted out of it (the head will sit on top of it).
+DO NOT: move, rescale or recolour anything; do not add a neck, objects, shadows or effects.
+```
+У моба без шеи (голова слита с телом) Q3 и E3 пропускаем, как у гуманоидов.
+
+**3. Q2 tail — только если хвост длинный и висит за телом.** Короткий хвост, торчащий из-за крупа (Bramble, кабан),
+код режет из pose по линии основания — Q2 не нужен. Если нужен — добавить в CHANGE:
+`The base of the tail continues with the same fur and lighting as the rest of the tail — no outline, rim or dark edge at the base.`
+
+**4. Q4 roar* — пасть открыта (к head)**, для зверей с рёвом или укусом (как E6):
+```
+Edit the attached image.
+PRESERVE: the head exactly — ears, fur, eyes, anything on the head — same size and position on the canvas, colours, outline and lighting; the neck stays where it is.
+CHANGE: open the mouth wide in a roar: show the teeth and the tongue, wrinkle the muzzle slightly, eyebrows down. The jaw opens downward only.
+DO NOT: move, rescale or turn the head; no body, no shadow, no effects.
+```
+
+**5. §2.3 «Поза для генерации» — добавить строку для четвероногих:**
+`Четвероногие: все 4 ноги прямые и видны (дальние — между ближними), между ногами и под брюхом — просвет фона;
+на колене/запястье — то, что закрывает сустав (пучок шерсти, щетины, браслет из листьев, щиток), прямой полосой;
+хвост торчит из-за крупа, не лежит на спине; пасть закрыта; голова на уровне спины. Мобы — лицом влево: код
+режет как есть, линии ног — в конфиге моба.`
+Для кабана это значит: в промпт M0 — щетинистые «манжеты» над копытами (иначе колено не закрыто, §2.1) и клыки в голове.
+
+### Код Л1c-3 (что поменялось)
+- `tools/cut_hero2.py`: конфиг `bramble` (`archetype: 'quad'`: многоугольники ног, линии манжет, пивоты, шея,
+  хвост + `tail_line`), `quad()` — нарезка четвероногого (тело nolegs + torso в зоне головы, хвост из pose, ноги
+  из pose поверх тела с мягким верхом, края без белой каймы); `debug_out` рисует ноги quad. Гуманоиды не тронуты
+  (thorne перерезан в scratch — данные совпали побайтно).
+- `tools/color_match.py`: правка на канве другого размера с теми же пропорциями — масштабируется в канву pose
+  (раньше обрезалась).
+- `src/battle/rig2.js`: `Rig2Quad` + `quadZero` (пружина `tail`); `setAlt` не падает без части.
+- `Rig2LabScene`: стенд четвероногого (`createQuad`/`updateQuad`, `QPOSES`, `quadWalk`, `QJOINTS`), `shot()` для quad.
+- `tools/rig2_shots.mjs`, `tools/rig2_sheets.py` — кадры и листы четвероногого.
