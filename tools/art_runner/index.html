@@ -232,7 +232,7 @@ async function render() {
     $('#seqBtn').onclick = () => copyNext(s);
     $('#redoBtn').onclick = () => {
       const n = $('#redoN') ? $('#redoN').value : '1'; const why = $('#redoWhy').value.trim() || 'follow all the requirements exactly';
-      copyText(DATA.redoPrompt.replace('[N]', n).replace(/\[что не так[^\]]*\]/, why), 'Промпт перегенерации скопирован');
+      copyText((s.redoPrompt || DATA.redoPrompt).replaceAll('[N]', n).replace(/\[что не так[^\]]*\]/, why), 'Промпт перегенерации скопирован');
     };
     if ($('#movedBtn')) $('#movedBtn').onclick = () => copyText(DATA.movedPrompt, '«Правка поехала» скопировано');
   }

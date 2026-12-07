@@ -1,7 +1,7 @@
 {
  "version": 2,
- "stage": "Лидер и герои",
- "chatStart": "You are my image generator for the game art of \"Freewind Legends\", a cozy fantasy mobile game. In this chat I will send tasks with reference images. Follow these rules for every task in this chat:\n\n1. Use my prompt exactly. Pass my full prompt text to the image generator without shortening, summarizing, rephrasing or adding your own ideas. Every line matters: sizes, poses, directions, backgrounds and exclusions.\n2. Reference images: use each one only for the role I give it (\"Reference 1: ...\", \"Reference 2: ...\"), in the order I attached them. Do not take anything from a reference that I did not ask for. If a reference did not arrive or cannot be used, tell me instead of generating without it.\n3. One asset per image. When I ask for N images, generate exactly N separate images — never a collage, grid, contact sheet or sprite sheet unless I ask for one.\n4. Technical rules are hard requirements, not suggestions: canvas size and proportions; position and size of the subject on the canvas; viewing direction (the viewer's left or right); neutral A-pose with arms away from the body; closed fists with no hole; the flat plain background in the exact colour I name; no ground, no cast shadow, no glow halo, no particles, no magic effects; no text, letters, numbers, watermarks, frames or labels.\n5. Edits (\"Edit the attached image\"): change only what is listed under CHANGE. Everything under PRESERVE stays identical — same canvas size, position, scale, proportions, colours and outline. Do not redraw, re-crop, re-centre or \"improve\" the rest of the image.\n6. Style for everything: cozy stylized 2D fantasy, soft painted look, flat shapes with gentle gradients, soft warm-brown outlines (never black), soft light from the top-left, warm muted palette, chibi proportions about 2.5 heads tall, big expressive eyes, strong readable silhouettes, no tiny fussy details. Once I approve an image, it becomes the standard — keep later images consistent with it.\n7. Do not ask clarifying questions and do not explain — just generate. If a requirement truly cannot be met, generate the closest result and add one short line saying what is different.\n8. Keep your text replies to one short line, for example \"Done: 4 images\".\n\nReply \"Ready\" and wait for the first task.",
+ "stage": "Лидер и герои → мобы M0, фоны B0, UI U1–U4",
+ "chatStart": "You are the image generator for the game art of \"Freewind Legends\", a cozy fantasy mobile game. Every chat in this project is an art task. I send a prompt plus reference images; you generate exactly what the prompt says. These rules apply to every message in every chat of this project.\n\n## 1. Prompt fidelity\n- Pass my full prompt to the image generator word for word. Do not shorten, summarize, rephrase, \"improve\" or add ideas. Every line matters: sizes, positions, directions, background colour, exclusions.\n- Do not ask clarifying questions and do not explain. If a requirement truly cannot be met, generate the closest result and add one short line saying what differs.\n- Text replies: one short line, e.g. \"Done: 3 images\".\n\n## 2. Reference images\n- Use each attached image only for the role I give it (\"Reference 1: ...\", \"Reference 2: ...\"), in the order attached. Take nothing from a reference that I did not ask for (no pose, colours, objects or background from a style reference unless stated).\n- If a reference is missing or unreadable, say so in one line instead of generating without it.\n- Never use images from earlier messages or other chats as references unless I attach or name them in the current message.\n\n## 3. Number of images\n- When I ask for N images, return exactly N separate images, one asset per image. Never a collage, grid, contact sheet, sprite sheet, turnaround or comparison unless I ask for one.\n\n## 4. Edits (\"Edit the attached image\")\n- Change only what is listed under CHANGE. Everything under PRESERVE stays identical and pixel-aligned with the original: same canvas size, same position, same scale, proportions, colours, outline thickness and lighting. Do not re-crop, re-centre, rescale, recolour or redraw the rest.\n- Batch edits (\"Edit the attached image N separate times\"): every edit starts from the ORIGINAL attached image, never from the result of another edit. Return the results in the listed order, as separate images.\n- Keep colours exactly as in the original — no warming, cooling, saturation or contrast shift between edits.\n- Removed parts (arms, head, legs) must not come back in any form. Hidden areas behind removed parts are repainted by continuing the existing clothing, fur and patterns.\n\n## 5. Hard technical rules (never optional)\n- Background: one flat solid colour exactly as named — pure white #FFFFFF by default; medium grey #A0A0A0 when stated (light or white characters); pure black for effect textures. No gradient, no texture, no vignette, no transparency checkerboard.\n- No ground, no cast shadow, no glow halo, no particles, no sparkles, no magic effects, no light rays, unless the prompt asks for them. Glowing parts are painted as bright flat colour without a halo.\n- No text, letters, runes that look like real letters, numbers, signatures, watermarks, frames, borders or labels.\n- Canvas sizes and placement as stated in the prompt. Defaults: hero 1024x1536, top of head ~7% from top, soles ~95%; mob or animal 1024x1024, bottom ~95%; weapon or staff 1024x1536, vertical, handle at the bottom; items, parts and icons 1024x1024; portrait 1024x1024 bust; battle background 1536x1024.\n- Facing: heroes and allies 3/4 view facing the viewer's RIGHT; enemies (mobs) 3/4 view facing the viewer's LEFT; unless the prompt says otherwise.\n\n## 6. Rig-ready characters (code animates them from parts)\n- Neutral A-pose: arms straight and slightly away from the body, not overlapping the torso, clothing or each other. Feet shoulder-width apart, soles on one horizontal line. Hair, tails, ribbons and cloaks hang behind the body and never cross the arms. No dynamic pose, no foreshortening.\n- Hands: closed empty fists with NO hole through the fist, unless open palms are asked for. Weapons, staffs, shields, books and familiars are separate images, never in the hands.\n- Every moving joint is covered by clothing or body: high collar or mane at the neck, pauldron or fur at the shoulder, cuff or bracer edge at the elbow, glove or bracer at the wrist, tunic or belt flaps at the hip, boot top or knee guard at the knee. Long robes reach just above the ankles with only the boots showing.\n\n## 7. Style (everything)\nCozy stylized 2D fantasy, soft painted look, flat shapes with gentle gradients (2-3 tones per material), rounded organic forms, soft warm dark-brown outlines (never black), soft light from the top-left, warm muted palette, chibi proportions about 2.5 heads tall, big expressive eyes with one highlight, strong silhouette readable at phone size, no tiny fussy details. Mood: calm, gentle, slightly melancholic high fantasy; travel-worn but neat clothes.\n- Enemies: common ones cute and funny; rare ones magical and a little threatening; legendary ones epic. No blood, no skulls, no gore, no horror.\n- Rarity of items by look: common — simple, one idea; rare — richer, one magical detail; legendary — ornate and \"alive\"; Astral — the most magical, pearl and iridescent.\n- Approved images are the standard: keep later images consistent with them in rendering, outline, proportions and level of detail.\n\n## 8. If something drifted\nWhen I write \"Redo\", repeat the same task on the same original with the same prompt and fix only what I name. Do not change anything else.",
  "redoPrompt": "Regenerate only image [N] from my previous request with the same requirements and references. Fix: [что не так]. Keep everything else as specified.",
  "movedPrompt": "The result moved, rescaled or changed parts that had to stay the same. Redo the same edit on the original attached image: keep every unchanged area pixel-aligned with the original, same canvas size, same position and scale.",
  "batchHead": "Edit the attached image [N] separate times and return [N] separate images, in the order listed below.\nEvery edit starts from the ORIGINAL attached image, never from the result of another edit in this list.\nEach result keeps exactly the same canvas size, position and scale as the original. Do not combine the results into a collage, contact sheet or sprite sheet.",
@@ -1346,7 +1346,7 @@
      "id": "bramble.Q1",
      "title": "Без ног (четвероногий)",
      "part": "nolegs",
-     "prompt": "Edit the attached image.\nPRESERVE: the exact same creature — head, body, fur, colours, outline, lighting, tail, position on the canvas, scale and the background.\nCHANGE: remove all four legs completely, from where they join the body (under the shoulder fur and the hip fur) down to the paws. Repaint the chest, belly and the underside of the body that were hidden behind the legs, continuing the existing fur and patterns naturally, with a soft rounded underside.\nDO NOT: move, crop, rescale or recolour anything; do not add new legs, objects, ground, shadows or effects.",
+     "prompt": "Edit the attached image.\nPRESERVE: the exact same creature — head, body, fur, colours, outline, lighting, tail, position on the canvas, scale, canvas size and the background.\nCHANGE: remove all four legs completely, from where they join the body (under the shoulder fur and the hip fur) down to the paws. Repaint only the underside of the body that was hidden behind the legs, continuing the existing fur. Keep the underside at the same height where the legs joined the body: the belly must not hang lower or bulge rounder than the original body line.\nDO NOT: move, crop, rescale or recolour anything; do not add new legs, objects, ground, shadows or effects.",
      "output": "art_in/heroes/bramble_nolegs.png",
      "optional": false,
      "note": ""
@@ -1366,7 +1366,7 @@
      "id": "bramble.Q2",
      "title": "Хвост отдельно",
      "part": "tail",
-     "prompt": "Edit the attached image.\nPRESERVE: the tail exactly — shape, colour, outline, size and position on the canvas.\nCHANGE: keep ONLY the tail as a separate piece and remove everything else. Complete the base of the tail that was hidden by the body as a smooth rounded edge (it will sit under the body). Fill everything else with the plain background colour of the original.\nDO NOT: move or rescale the tail; no body, no shadow, no effects.",
+     "prompt": "Edit the attached image.\nPRESERVE: the tail exactly — shape, colour, outline, size and position on the canvas.\nCHANGE: keep ONLY the tail as a separate piece and remove everything else. Complete the base of the tail that was hidden by the body as a smooth rounded edge (it will sit under the body). The base of the tail continues with the same fur and lighting as the rest of the tail — no outline, rim or dark edge at the base. Fill everything else with the plain background colour of the original.\nDO NOT: move or rescale the tail; no body, no shadow, no effects.",
      "output": "art_in/heroes/bramble_tail.png",
      "optional": false,
      "note": ""
@@ -1713,6 +1713,567 @@
     "art_in/heroes/vaelion_portrait.png"
    ],
    "check": [],
+   "note": "",
+   "optional": false
+  },
+  {
+   "id": "M0",
+   "chat": "Мобы: Hearthwood (M0)",
+   "type": "gen",
+   "title": "Hearthwood: слайм, кабан, дух (тело и крыло)",
+   "newChat": true,
+   "refs": [
+    {
+     "path": "art_in/leader/aren4_pose.png",
+     "role": "Reference 1 — эталон стиля (лидер)"
+    },
+    {
+     "path": "assets/slime.png",
+     "role": "Reference 2 — identity слайма"
+    },
+    {
+     "path": "assets/brute.png",
+     "role": "Reference 3 — identity кабана"
+    },
+    {
+     "path": "assets/spirit.png",
+     "role": "Reference 4 — identity духа"
+    }
+   ],
+   "prompt": "Generate 4 separate images, one asset per image. Do not combine them into a collage, contact sheet or sprite sheet.\n\nPURPOSE: a redraw of the three enemies of the first location \"Hearthwood\" (a sunny cozy forest) in a cozy fantasy mobile game, now in the game's final master style and built for code animation. These will become the style reference for every other enemy, so they must be the most polished, charming enemies of the game. Tone: cute and funny. The background is a warm green-gold forest, so enemies use teal, warm browns and cream.\n\nREFERENCES:\n- Reference 1: the game's master style — rendering, soft warm-brown outline, chibi proportions, polish. This hero faces right; the enemies face the viewer's LEFT.\n- Reference 2: identity of the slime — keep its teal jelly body, curled top and grumpy-cute eyes.\n- Reference 3: identity of the boar — keep its warm brown fur, tusks, the leafy mantle with small mushrooms and its grumpy face (not its pose or its club).\n- Reference 4: identity of the forest spirit — keep its round golden body, the flower-bud cap with a curled stem, its leaves and its translucent wings.\n\nASSETS:\n1) Slime (small blob enemy): a glossy teal jelly blob with a curled tip on top, darker teal inside with soft highlights, grumpy-cute eyes, a small pout. One solid piece. Size: about 55% of the canvas height.\n2) Boar (large four-legged enemy, a charging tank): a stocky forest boar standing on all four legs, 3/4 side view facing the viewer's LEFT, warm brown fur, a cream belly, big curved tusks growing from the snout (part of the head), a mantle of green leaves with two small mushrooms over the shoulders and back, a fluffy fur ruff around the neck, a straight band of bristly fur cuffs just above each hoof, a short tail with a leafy tip sticking out from behind the rump (not lying on the back), a grumpy determined face with the mouth closed. Rig-ready standing pose: all four legs straight and clearly visible (far legs between the near legs), clear background gaps between the legs and under the belly, hooves flat on one horizontal line, head at the level of the back. Size: about 85% of the canvas width.\n3) Forest spirit body (small floating enemy), WITHOUT wings: a round golden glowing-painted body with soft swirl patterns, a flower-bud cap with a curled stem and leaves on its head, two tiny leaf arms, big dark eyes, a mischievous smile. 3/4 view facing the viewer's LEFT. Size: about 50%.\n4) Forest spirit wing, one wing only: a translucent pale-gold leaf-shaped wing with soft swirl veins. Narrow root at the lower-right, spreading up and to the left. About 70% of the canvas.\n\nART STYLE: identical to Reference 1 — cozy stylized 2D fantasy, soft painted, flat shapes with gentle gradients, soft warm-brown outline, soft top-left light, chibi proportions, strong readable silhouettes. Cute, funny, never scary.\n\nTECHNICAL: square canvas 1024×1024 for every image, centred, the bottom of the creature at about 95% of the height (the floating body and the wing centred vertically). Plain flat pure white background. No ground, no cast shadow, no glow halo, no particles, no motion lines, no text, no watermark.",
+   "altPrompt": "Generate 4 separate images, one asset per image. Do not combine them into a collage, contact sheet or sprite sheet.\n\nPURPOSE: a redraw of the three enemies of the first location \"Hearthwood\" (a sunny cozy forest) in a cozy fantasy mobile game, now in the game's final master style and built for code animation. These will become the style reference for every other enemy, so they must be the most polished, charming enemies of the game. Tone: cute and funny. The background is a warm green-gold forest, so enemies use teal, warm browns and cream.\n\nREFERENCES:\n- Reference 1: the game's master style — rendering, soft warm-brown outline, chibi proportions, polish. This hero faces right; the enemies face the viewer's LEFT.\n- Reference 2: identity of the slime — keep its teal jelly body, curled top and grumpy-cute eyes.\n- Reference 3: identity of the boar — keep its warm brown fur, tusks, the leafy mantle with small mushrooms and its grumpy face (not its pose or its club).\n- Reference 4: identity of the forest spirit — keep its round golden body, the flower-bud cap with a curled stem, its leaves and its translucent wings.\n\nASSETS:\n1) Slime (small blob enemy): a glossy teal jelly blob with a curled tip on top, darker teal inside with soft highlights, grumpy-cute eyes, a small pout. One solid piece. Size: about 55% of the canvas height.\n2) Boar (large heavy enemy): a stocky boar-man standing upright, 3/4 view facing the viewer's LEFT, warm brown fur, tusks, a leafy mantle with two small mushrooms covering both shoulders, a leafy belt-skirt covering the hips, fur tufts over the elbows and knees, a fur ruff around the neck; neutral A-pose: arms straight and slightly away from the body, both hands closed empty fists with NO hole; feet apart on one horizontal line. Size: about 88%.\n3) Forest spirit body (small floating enemy), WITHOUT wings: a round golden glowing-painted body with soft swirl patterns, a flower-bud cap with a curled stem and leaves on its head, two tiny leaf arms, big dark eyes, a mischievous smile. 3/4 view facing the viewer's LEFT. Size: about 50%.\n4) Forest spirit wing, one wing only: a translucent pale-gold leaf-shaped wing with soft swirl veins. Narrow root at the lower-right, spreading up and to the left. About 70% of the canvas.\n\nART STYLE: identical to Reference 1 — cozy stylized 2D fantasy, soft painted, flat shapes with gentle gradients, soft warm-brown outline, soft top-left light, chibi proportions, strong readable silhouettes. Cute, funny, never scary.\n\nTECHNICAL: square canvas 1024×1024 for every image, centred, the bottom of the creature at about 95% of the height (the floating body and the wing centred vertically). Plain flat pure white background. No ground, no cast shadow, no glow halo, no particles, no motion lines, no text, no watermark.",
+   "redoPrompt": "Regenerate only image [N] from my previous request with the same requirements and references. Fix: [что не так]. Keep everything else as specified.",
+   "outputs": [
+    "art_in/mobs/hearthwood/slime4.png",
+    "art_in/mobs/hearthwood/boar4_pose.png",
+    "art_in/mobs/hearthwood/spirit4_body.png",
+    "art_in/mobs/hearthwood/spirit4_wing.png"
+   ],
+   "check": [
+    "все смотрят ВЛЕВО, стиль как у лидера, милые и смешные",
+    "кабан: 4 прямые ноги видны, просвет между ногами и под брюхом, копыта на одной линии",
+    "кабан: щетинистые манжеты над копытами прямой полосой, клыки на морде, хвост торчит из-за крупа, пасть закрыта",
+    "дух без крыльев; крыло — одно, корень справа внизу"
+   ],
+   "note": "После утверждения: boar4_pose = ANCHOR_MOB, slime4 = ANCHOR_BLOB, spirit4_body = ANCHOR_FLY для всех остальных мобов. Кабан на четырёх ногах — предложение ART_BIBLE §2.4; на двух ногах — кнопка «Запаска», ниже цепочка «двуногий» (дубина boar4_club — отдельной картинкой по правилам оружия, промпта пока нет).",
+   "optional": false
+  },
+  {
+   "id": "slime4.E5",
+   "chat": "Мобы: Hearthwood (M0)",
+   "type": "edit",
+   "title": "slime4: Моргание по всей картинке (E5)",
+   "refs": [
+    {
+     "path": "art_in/mobs/hearthwood/slime4.png",
+     "role": "Оригинал для правки"
+    }
+   ],
+   "prompt": "Edit the attached image.\nPRESERVE: everything exactly — shape, size, position, colours, outline, hair, expression of the mouth and eyebrows, and the background.\nCHANGE: only the eyes — gently closed, drawn as soft curved lash lines in the same style, as in a calm blink.\nDO NOT: change anything else at all; do not move, rescale or recolour; no effects.",
+   "outputs": [
+    "art_in/mobs/hearthwood/slime4_blink.png"
+   ],
+   "check": [
+    "наложи на оригинал: неизменное совпадает, размер холста тот же"
+   ],
+   "note": "",
+   "optional": false
+  },
+  {
+   "id": "boar4.Q1+E3",
+   "chat": "Мобы: Hearthwood (M0)",
+   "type": "edit",
+   "title": "boar4: пачка от pose (Q1, E3)",
+   "refs": [
+    {
+     "path": "art_in/mobs/hearthwood/boar4_pose.png",
+     "role": "Оригинал для правки (один на всю пачку)"
+    }
+   ],
+   "batch": [
+    {
+     "code": "Q1",
+     "id": "boar4.Q1",
+     "title": "Без ног (четвероногий)",
+     "part": "nolegs",
+     "prompt": "Edit the attached image.\nPRESERVE: the exact same creature — head, body, fur, colours, outline, lighting, tail, position on the canvas, scale, canvas size and the background.\nCHANGE: remove all four legs completely, from where they join the body (under the shoulder fur and the hip fur) down to the paws. Repaint only the underside of the body that was hidden behind the legs, continuing the existing fur. Keep the underside at the same height where the legs joined the body: the belly must not hang lower or bulge rounder than the original body line.\nDO NOT: move, crop, rescale or recolour anything; do not add new legs, objects, ground, shadows or effects.",
+     "output": "art_in/mobs/hearthwood/boar4_nolegs.png",
+     "optional": false,
+     "note": ""
+    },
+    {
+     "code": "E3",
+     "id": "boar4.E3",
+     "title": "Голова отдельно",
+     "part": "head",
+     "prompt": "Edit the attached image.\nPRESERVE: the head exactly — face, eyes, expression, ears, the hair around the face and on top of the head, anything worn on the head — with the same size and position on the canvas, colours, outline and lighting.\nCHANGE: remove everything else: the body, clothing, arms, legs, held items and any long hair that hangs below the jawline behind the back (that is a separate part). Complete the head as a separate piece: paint the parts that were hidden by the collar or shoulders, and add a short, fairly wide neck below the chin (as wide as the inside of the collar), about one third of the head's height long, ending in a soft rounded edge (it will slide under the collar). Fill everything else with the plain background colour of the original.\nDO NOT: move, rescale or turn the head; do not change the face, eyes or hairstyle; do not add a body, shadow or effects.",
+     "output": "art_in/mobs/hearthwood/boar4_head.png",
+     "optional": false,
+     "note": ""
+    }
+   ],
+   "outputs": [
+    "art_in/mobs/hearthwood/boar4_nolegs.png",
+    "art_in/mobs/hearthwood/boar4_head.png"
+   ],
+   "optional": false,
+   "note": "Пачка: все правки одним сообщением, ChatGPT вернёт по картинке на каждую. Если какую-то смешал — «Перегенерация» с её номером или кнопка «Отдельной правкой» под ячейкой.",
+   "group": "четвероногий",
+   "check": [
+    "наложи на оригинал: неизменное совпадает, размер холста тот же"
+   ],
+   "prompt": ""
+  },
+  {
+   "id": "boar4.Q3",
+   "chat": "Мобы: Hearthwood (M0)",
+   "type": "edit",
+   "title": "boar4: Тело без головы (четвероногий) (Q3)",
+   "refs": [
+    {
+     "path": "art_in/mobs/hearthwood/boar4_nolegs.png",
+     "role": "Оригинал для правки"
+    }
+   ],
+   "prompt": "Edit the attached image.\nPRESERVE: the body exactly — fur, the mane or ruff around the neck, anything growing on the back, the tail, colours, outline, lighting, position on the canvas, scale, canvas size and the background.\nCHANGE: remove the head completely — face, ears, muzzle, horns or tusks, anything worn or growing on the head. Where the head joined the body, paint the inside of the neck fur or ruff as a soft, slightly hollow opening, as if the head had been lifted out of it (the head will sit on top of it).\nDO NOT: move, rescale or recolour anything; do not add a neck, objects, shadows or effects.",
+   "outputs": [
+    "art_in/mobs/hearthwood/boar4_nohead.png"
+   ],
+   "optional": false,
+   "note": "",
+   "group": "четвероногий",
+   "check": [
+    "наложи на оригинал: неизменное совпадает, размер холста тот же"
+   ]
+  },
+  {
+   "id": "boar4.E5+Q4",
+   "chat": "Мобы: Hearthwood (M0)",
+   "type": "edit",
+   "title": "boar4: пачка от head (E5, Q4)",
+   "refs": [
+    {
+     "path": "art_in/mobs/hearthwood/boar4_head.png",
+     "role": "Оригинал для правки (один на всю пачку)"
+    }
+   ],
+   "batch": [
+    {
+     "code": "E5",
+     "id": "boar4.E5",
+     "title": "Моргание",
+     "part": "head_blink",
+     "prompt": "Edit the attached image.\nPRESERVE: everything exactly — shape, size, position, colours, outline, hair, expression of the mouth and eyebrows, and the background.\nCHANGE: only the eyes — gently closed, drawn as soft curved lash lines in the same style, as in a calm blink.\nDO NOT: change anything else at all; do not move, rescale or recolour; no effects.",
+     "output": "art_in/mobs/hearthwood/boar4_head_blink.png",
+     "optional": false,
+     "note": ""
+    },
+    {
+     "code": "Q4",
+     "id": "boar4.Q4",
+     "title": "Пасть открыта (рёв)",
+     "part": "head_roar",
+     "prompt": "Edit the attached image.\nPRESERVE: the head exactly — ears, fur, eyes, anything on the head — same size and position on the canvas, colours, outline and lighting; the neck stays where it is.\nCHANGE: open the mouth wide in a roar: show the teeth and the tongue, wrinkle the muzzle slightly, eyebrows down. The jaw opens downward only.\nDO NOT: move, rescale or turn the head; no body, no shadow, no effects.",
+     "output": "art_in/mobs/hearthwood/boar4_head_roar.png",
+     "optional": false,
+     "note": ""
+    }
+   ],
+   "outputs": [
+    "art_in/mobs/hearthwood/boar4_head_blink.png",
+    "art_in/mobs/hearthwood/boar4_head_roar.png"
+   ],
+   "optional": false,
+   "note": "Пачка: все правки одним сообщением, ChatGPT вернёт по картинке на каждую. Если какую-то смешал — «Перегенерация» с её номером или кнопка «Отдельной правкой» под ячейкой.",
+   "group": "четвероногий",
+   "check": [
+    "наложи на оригинал: неизменное совпадает, размер холста тот же"
+   ],
+   "prompt": ""
+  },
+  {
+   "id": "boar4.E1+E3b",
+   "chat": "Мобы: Hearthwood (M0)",
+   "type": "edit",
+   "title": "boar4: пачка от pose (E1, E3)",
+   "refs": [
+    {
+     "path": "art_in/mobs/hearthwood/boar4_pose.png",
+     "role": "Оригинал для правки (один на всю пачку)"
+    }
+   ],
+   "batch": [
+    {
+     "code": "E1",
+     "id": "boar4.E1b",
+     "title": "Без рук",
+     "part": "noarms",
+     "prompt": "Edit the attached image.\nPRESERVE: the exact same character, position on the canvas, scale, proportions, head, face, hair, colours, outline thickness, lighting, legs, feet and the background. Shoulder coverings keep exactly the same outline and size; belt, pouches, scrolls and everything hanging on the body stay exactly as they are, pixel-aligned with the original.\nCHANGE: remove both arms completely, from the lower edge of the shoulder covering down to and including the hands. Repaint the parts of the torso, clothing, fur, armour, belt and hips that were hidden behind the arms, continuing the existing folds, seams and patterns naturally. The shoulder coverings stay and simply end with the body underneath.\nDO NOT: move, crop, rescale or recolour anything; do not add new arms, hands, objects, shadows, effects or background details; do not change the head, hair, wings, tail or legs.",
+     "output": "art_in/mobs/hearthwood/boar4_noarms.png",
+     "optional": false,
+     "note": ""
+    },
+    {
+     "code": "E3",
+     "id": "boar4.E3b",
+     "title": "Голова отдельно",
+     "part": "head",
+     "prompt": "Edit the attached image.\nPRESERVE: the head exactly — face, eyes, expression, ears, the hair around the face and on top of the head, anything worn on the head — with the same size and position on the canvas, colours, outline and lighting.\nCHANGE: remove everything else: the body, clothing, arms, legs, held items and any long hair that hangs below the jawline behind the back (that is a separate part). Complete the head as a separate piece: paint the parts that were hidden by the collar or shoulders, and add a short, fairly wide neck below the chin (as wide as the inside of the collar), about one third of the head's height long, ending in a soft rounded edge (it will slide under the collar). Fill everything else with the plain background colour of the original.\nDO NOT: move, rescale or turn the head; do not change the face, eyes or hairstyle; do not add a body, shadow or effects.",
+     "output": "art_in/mobs/hearthwood/boar4_head.png",
+     "optional": false,
+     "note": ""
+    }
+   ],
+   "outputs": [
+    "art_in/mobs/hearthwood/boar4_noarms.png",
+    "art_in/mobs/hearthwood/boar4_head.png"
+   ],
+   "optional": true,
+   "note": "Только если выбрал запаску (кабан на двух ногах).",
+   "group": "двуногий (запаска)",
+   "check": [
+    "наложи на оригинал: неизменное совпадает, размер холста тот же"
+   ],
+   "prompt": ""
+  },
+  {
+   "id": "boar4.E2b",
+   "chat": "Мобы: Hearthwood (M0)",
+   "type": "edit",
+   "title": "boar4: Торс без головы (E2)",
+   "refs": [
+    {
+     "path": "art_in/mobs/hearthwood/boar4_noarms.png",
+     "role": "Оригинал для правки"
+    }
+   ],
+   "prompt": "Edit the attached image.\nPRESERVE: the exact same body, clothing, position on the canvas, scale, colours, outline thickness, lighting, legs and the background.\nCHANGE: remove the head completely — face, ears, all hair (including long hair hanging behind the back), hats, horns and anything worn on the head. Paint what was hidden: the top of the collar or neckline with the opening of the neck slightly visible inside it, and the clothing, mantle, fur or armour of the shoulders and back that the head and hair covered, continuing the existing shapes and patterns. The arms stay removed exactly as in the attached image: do not add arms, sleeves, bracers or hands back.\nDO NOT: move, crop, rescale or recolour anything; do not draw a new head or neck sticking out; do not add objects, shadows or effects.",
+   "outputs": [
+    "art_in/mobs/hearthwood/boar4_torso.png"
+   ],
+   "optional": true,
+   "note": "Только если выбрал запаску (кабан на двух ногах).",
+   "group": "двуногий (запаска)",
+   "check": [
+    "наложи на оригинал: неизменное совпадает, размер холста тот же"
+   ]
+  },
+  {
+   "id": "boar4.E5b",
+   "chat": "Мобы: Hearthwood (M0)",
+   "type": "edit",
+   "title": "boar4: Моргание (E5)",
+   "refs": [
+    {
+     "path": "art_in/mobs/hearthwood/boar4_head.png",
+     "role": "Оригинал для правки"
+    }
+   ],
+   "prompt": "Edit the attached image.\nPRESERVE: everything exactly — shape, size, position, colours, outline, hair, expression of the mouth and eyebrows, and the background.\nCHANGE: only the eyes — gently closed, drawn as soft curved lash lines in the same style, as in a calm blink.\nDO NOT: change anything else at all; do not move, rescale or recolour; no effects.",
+   "outputs": [
+    "art_in/mobs/hearthwood/boar4_head_blink.png"
+   ],
+   "optional": true,
+   "note": "Только если выбрал запаску (кабан на двух ногах).",
+   "group": "двуногий (запаска)",
+   "check": [
+    "наложи на оригинал: неизменное совпадает, размер холста тот же"
+   ]
+  },
+  {
+   "id": "spirit4.E5",
+   "chat": "Мобы: Hearthwood (M0)",
+   "type": "edit",
+   "title": "spirit4: Моргание по телу (E5)",
+   "refs": [
+    {
+     "path": "art_in/mobs/hearthwood/spirit4_body.png",
+     "role": "Оригинал для правки"
+    }
+   ],
+   "prompt": "Edit the attached image.\nPRESERVE: everything exactly — shape, size, position, colours, outline, hair, expression of the mouth and eyebrows, and the background.\nCHANGE: only the eyes — gently closed, drawn as soft curved lash lines in the same style, as in a calm blink.\nDO NOT: change anything else at all; do not move, rescale or recolour; no effects.",
+   "outputs": [
+    "art_in/mobs/hearthwood/spirit4_body_blink.png"
+   ],
+   "check": [
+    "наложи на оригинал: неизменное совпадает, размер холста тот же"
+   ],
+   "note": "",
+   "optional": false
+  },
+  {
+   "id": "M0-check",
+   "chat": "Мобы: Hearthwood (M0)",
+   "type": "note",
+   "title": "Стоп: цвета и нарезка M0 в Claude Code",
+   "note": "Мобы Hearthwood готовы. В Claude Code: «Подгони цвета (tools/color_match.py для slime4, boar4, spirit4) и нарежь мобов M0 через cut_hero2». Остальные локации (M1–M7) — после утверждения эталонов; фоны B0 и UI U1–U4 ниже можно делать в любой момент.",
+   "check": [],
+   "optional": false,
+   "outputs": [],
+   "refs": [],
+   "prompt": ""
+  },
+  {
+   "id": "B0",
+   "chat": "Фоны: Hearthwood (B0)",
+   "type": "gen",
+   "title": "Hearthwood: 3 мастера фона (шаги 1–3)",
+   "newChat": true,
+   "group": "параллельно",
+   "refs": [
+    {
+     "path": "art_in/leader/aren4_pose.png",
+     "role": "Reference 1 — эталон стиля (лидер)"
+    },
+    {
+     "path": "assets/bg_forest_1.jpg",
+     "role": "Reference 2 — identity места и раскладка полос"
+    }
+   ],
+   "prompt": "Generate 3 separate images, one background per image. Do not combine them into a collage.\n\nPURPOSE: three side-view battle backgrounds for the first location \"Hearthwood\" (a sunny cozy forest) in a cozy fantasy mobile game — steps 1, 2 and 3 of one journey through the same place: identical style, palette and lighting, clearly different landmarks. These become the style reference for every other location, so they must be the most polished backgrounds of the game.\n\nREFERENCES:\n- Reference 1: the game's master character style — match its rendering, softness, outline feel and warm palette in the environment.\n- Reference 2: identity of the place and the LAYOUT BANDS to keep (sky, middle ground, path, foreground). Keep its mood — big rounded trees, a warm sunset-gold light, a cottage in the distance, a wooden signpost, a mossy log, mushrooms and wildflowers — but repaint it at a higher level of polish.\n\nLOCATION MOOD: a sunny, cozy deciduous forest in the late afternoon. Palette: warm green and olive foliage, golden light shafts, pink-lilac sky with soft clouds, warm orange-brown dirt path, cream and lilac wildflowers.\n- Step 1: the forest edge — a wooden signpost with leaf carvings, big rounded trees, a distant cottage with smoke from the chimney and a fence, butterflies painted as tiny shapes.\n- Step 2: deeper in the wood — a mossy fallen log with mushrooms, a small stream with a wooden plank bridge in the middle ground, ferns and foxgloves.\n- Step 3: an old oak clearing — a huge ancient oak with a swing hanging from a branch, a ring of stones, beehives on stumps, warm light through the leaves.\n\nART STYLE: cozy stylized 2D fantasy, soft painted look, gentle gradients, rounded organic shapes, soft atmosphere.\n\nLAYOUT (all 3, from the top):\n- 0–35%: sky and distant scenery; the top 12% calm and low-detail (UI overlays it).\n- 35–63%: middle ground with landmarks.\n- 63–67%: soft transition edge (grass and low flowers).\n- 67–82%: flat, wide walkable dirt path left to right across the full width — calm, low-contrast, nothing on it (heroes stand on its left half, enemies on its right half).\n- 82–90%: simple foreground strip of grass.\n- 90–100%: darker, softly blurred foreground leaves along the bottom edge.\n- The game is played in portrait: only a vertical slice of about 45% of the width is visible at a time and the picture scrolls sideways. Spread the landmarks evenly across the whole width so that every half-width slice looks complete; no single central focal object.\n- Side view, eye level. No large objects cut by the left or right edge (the image may be mirrored and repeated). The centre of the path is the calmest area.\n\nTECHNICAL: 1536×1024 (3:2), full-bleed painting. No characters, no creatures, no text, no UI, no frame, no watermark.",
+   "redoPrompt": "Regenerate only image [N] (step [N]) from my previous request with the same style, palette, layout bands and references. Fix: [что не так — напр. «the path band is too high», «a tree stands on the path», «too busy in the centre», «a big rock is cut by the right edge»]. Keep everything else as specified.",
+   "outputs": [
+    "art_in/bg/hearthwood/bg_hearthwood_1.png",
+    "art_in/bg/hearthwood/bg_hearthwood_2.png",
+    "art_in/bg/hearthwood/bg_hearthwood_3.png"
+   ],
+   "check": [
+    "тропа на 67–82% высоты, пустая, спокойная в центре",
+    "любая половина ширины выглядит законченной",
+    "края без обрезанных крупных объектов",
+    "верх 12% спокойный (там UI)"
+   ],
+   "note": "Можно делать параллельно с мобами (ART_QUEUE «Параллельно можно»). После утверждения bg_hearthwood_1 = ANCHOR_BG.",
+   "optional": false
+  },
+  {
+   "id": "B0.S",
+   "chat": "Фоны: Hearthwood (B0)",
+   "type": "edit",
+   "title": "Hearthwood: небо и даль (правка S, к шагу 1)",
+   "group": "параллельно",
+   "refs": [
+    {
+     "path": "art_in/bg/hearthwood/bg_hearthwood_1.png",
+     "role": "Оригинал для правки"
+    }
+   ],
+   "prompt": "Edit the attached image.\nPRESERVE: the sky, clouds, light, colours and the most distant scenery (far mountains, far forest or city silhouettes, horizon haze) exactly as they are, same canvas size.\nCHANGE: remove everything in the middle ground and the foreground — trees, buildings, rocks, plants, bridges, the path and the ground — and continue the sky and the far distance down to the bottom edge of the image as a calm, soft, low-detail distant landscape (far hills, haze or clouds fading lower), with no objects.\nDO NOT: add new landmarks, characters, text or effects; do not change the sky or its colours.",
+   "outputs": [
+    "art_in/bg/hearthwood/bg_hearthwood_sky.png"
+   ],
+   "check": [
+    "небо и даль те же, ниже — спокойная даль без объектов"
+   ],
+   "note": "",
+   "optional": false
+  },
+  {
+   "id": "B0.N1",
+   "chat": "Фоны: Hearthwood (B0)",
+   "type": "edit",
+   "title": "Hearthwood: ближний слой шага 1 (правка N)",
+   "group": "параллельно",
+   "refs": [
+    {
+     "path": "art_in/bg/hearthwood/bg_hearthwood_1.png",
+     "role": "Оригинал для правки"
+    }
+   ],
+   "prompt": "Edit the attached image.\nPRESERVE: everything in the middle ground, the path, the ground and the foreground exactly — positions, shapes, colours, outline and lighting — same canvas size.\nCHANGE: replace the sky and all distant scenery behind the middle-ground objects with plain flat solid grey (#808080), cleanly following the outer edges of trees, buildings, rocks and plants. Where gaps between objects showed the sky or the distance, make them the same flat grey.\nDO NOT: move, rescale or repaint anything that stays; do not add objects, haze, glow or effects.",
+   "outputs": [
+    "art_in/bg/hearthwood/bg_hearthwood_1_near.png"
+   ],
+   "check": [
+    "небо и даль — ровный серый #808080 по краям деревьев",
+    "средний план, тропа и передний план не сдвинулись"
+   ],
+   "note": "",
+   "optional": false
+  },
+  {
+   "id": "B0.N2",
+   "chat": "Фоны: Hearthwood (B0)",
+   "type": "edit",
+   "title": "Hearthwood: ближний слой шага 2 (правка N)",
+   "group": "параллельно",
+   "refs": [
+    {
+     "path": "art_in/bg/hearthwood/bg_hearthwood_2.png",
+     "role": "Оригинал для правки"
+    }
+   ],
+   "prompt": "Edit the attached image.\nPRESERVE: everything in the middle ground, the path, the ground and the foreground exactly — positions, shapes, colours, outline and lighting — same canvas size.\nCHANGE: replace the sky and all distant scenery behind the middle-ground objects with plain flat solid grey (#808080), cleanly following the outer edges of trees, buildings, rocks and plants. Where gaps between objects showed the sky or the distance, make them the same flat grey.\nDO NOT: move, rescale or repaint anything that stays; do not add objects, haze, glow or effects.",
+   "outputs": [
+    "art_in/bg/hearthwood/bg_hearthwood_2_near.png"
+   ],
+   "check": [
+    "небо и даль — ровный серый #808080 по краям деревьев",
+    "средний план, тропа и передний план не сдвинулись"
+   ],
+   "note": "",
+   "optional": false
+  },
+  {
+   "id": "B0.N3",
+   "chat": "Фоны: Hearthwood (B0)",
+   "type": "edit",
+   "title": "Hearthwood: ближний слой шага 3 (правка N)",
+   "group": "параллельно",
+   "refs": [
+    {
+     "path": "art_in/bg/hearthwood/bg_hearthwood_3.png",
+     "role": "Оригинал для правки"
+    }
+   ],
+   "prompt": "Edit the attached image.\nPRESERVE: everything in the middle ground, the path, the ground and the foreground exactly — positions, shapes, colours, outline and lighting — same canvas size.\nCHANGE: replace the sky and all distant scenery behind the middle-ground objects with plain flat solid grey (#808080), cleanly following the outer edges of trees, buildings, rocks and plants. Where gaps between objects showed the sky or the distance, make them the same flat grey.\nDO NOT: move, rescale or repaint anything that stays; do not add objects, haze, glow or effects.",
+   "outputs": [
+    "art_in/bg/hearthwood/bg_hearthwood_3_near.png"
+   ],
+   "check": [
+    "небо и даль — ровный серый #808080 по краям деревьев",
+    "средний план, тропа и передний план не сдвинулись"
+   ],
+   "note": "",
+   "optional": false
+  },
+  {
+   "id": "U1",
+   "chat": "UI-кит (U1–U4)",
+   "type": "gen",
+   "title": "Панели (9-slice) — 6",
+   "refs": [
+    {
+     "path": "art_in/leader/aren4_pose.png",
+     "role": "Reference 1 — эталон стиля (лидер)"
+    },
+    {
+     "path": "art_in/bg/hearthwood/bg_hearthwood_1.png",
+     "role": "Reference 2 — ANCHOR_BG (стиль)"
+    },
+    {
+     "path": "docs/gear_after.png",
+     "role": "Reference 3 — нынешний UI (только направление)"
+    }
+   ],
+   "prompt": "Generate 6 separate images, one UI element per image. Do not combine them into a collage, contact sheet or sprite sheet.\n\nPURPOSE: the interface kit of a cozy fantasy mobile game (portrait). These elements are stretched by the game (nine-slice), and all text, numbers and fills are added by the game.\n\nREFERENCES:\n- Reference 1 and Reference 2: the game's art style — the UI must feel like the same world (soft painted, soft warm-brown outline, warm light).\n- Reference 3: the current interface — keep its direction (dark warm wood, soft gold trim, cream plates), but make it cleaner and more polished.\n\nELEMENTS:\n1) Wood panel: a rounded rectangle panel of dark warm walnut wood with a soft antique-gold trim and tiny leaf ornaments in the four corners; the inner area is a simple, even, slightly lighter wood texture with no ornaments.\n2) Parchment panel: a rounded rectangle of cream parchment with a thin brown inked border and small wind-swirl corner ornaments; the inner area is plain, even parchment.\n3) Title banner: a horizontal ribbon banner of deep teal-green cloth with gold edges and folded tails at both ends; the middle is plain (text goes there).\n4) Name plate: a small horizontal rounded plate of dark wood with a thin gold rim; plain inside.\n5) Progress bar frame: a long horizontal capsule frame of dark wood and gold trim with an empty dark inner channel (the game draws the fill).\n6) Tooltip: a small rounded cream parchment bubble with a short pointer at the bottom centre; plain inside.\n\nART STYLE: soft painted, gentle gradients, soft warm-brown outline, soft top-left light; readable and calm, not busy.\nTECHNICAL (nine-slice rules): every frame has an even border thickness on all sides (corners about 12% of the element's smaller side); the middle area is plain and evenly textured so it can stretch; ornaments only in the corners or the ends; no text, no letters, no numbers, no icons inside. Elements 1–2 and 6: square 1024×1024, element about 85% of the canvas. Elements 3–5: 1536×1024, element about 85% of the width, centred. Plain flat pure white background, no shadow beyond a soft built-in bottom edge, no glow.",
+   "redoPrompt": "Regenerate only image [N] from my previous request with the same requirements and references. Fix: [что не так]. Keep everything else as specified.",
+   "group": "параллельно",
+   "outputs": [
+    "art_in/ui/panel_wood.png",
+    "art_in/ui/panel_parchment.png",
+    "art_in/ui/banner_title.png",
+    "art_in/ui/plate_name.png",
+    "art_in/ui/bar_frame.png",
+    "art_in/ui/tooltip.png"
+   ],
+   "check": [
+    "рамка одной толщины со всех сторон, середина ровная (тянется)",
+    "орнамент только в углах/на концах",
+    "нет текста и значков"
+   ],
+   "newChat": true,
+   "note": "Нужен ANCHOR_BG (шаг B0). После утверждения panel_wood и btn_primary (U2) = ANCHOR_UI.",
+   "optional": false
+  },
+  {
+   "id": "U2",
+   "chat": "UI-кит (U1–U4)",
+   "type": "gen",
+   "title": "Кнопки — 6",
+   "refs": [
+    {
+     "path": "art_in/ui/panel_wood.png",
+     "role": "Reference 1 — панель кита"
+    },
+    {
+     "path": "art_in/leader/aren4_pose.png",
+     "role": "Reference 2 — стиль игры"
+    }
+   ],
+   "prompt": "Generate 6 separate images, one button per image. No collage.\n\nPURPOSE: buttons of the same interface kit. The game writes the labels and icons on them and stretches them horizontally (nine-slice).\n\nREFERENCES: Reference 1 — the approved panel of this kit (materials, trim, outline); Reference 2 — the game's art style.\n\nBUTTONS:\n1) Primary button, normal: a wide rounded capsule of warm soft gold with a gentle top highlight, a thin darker gold rim and a soft darker bottom edge (it looks pressable); plain face.\n2) Primary button, pressed: the same button pressed down — the bottom edge thinner, the face slightly darker, the highlight smaller; identical size and outline.\n3) Primary button, disabled: the same button desaturated to warm grey-beige, flat, no highlight.\n4) Secondary button: the same capsule shape in dark walnut wood with a thin gold rim; plain face.\n5) Round icon button: a round dark-wood button with a gold rim and a slightly domed face; plain face (the game puts an icon on it).\n6) Tab: a rounded-top tab of dark wood with a gold rim, flat bottom edge; plain face.\n\nART STYLE: soft painted, gentle gradients, soft warm-brown outline, soft top-left light.\nTECHNICAL: buttons 1–4 and 6 on a 1536×1024 canvas, the button about 70% of the width, centred, horizontally stretchable (plain middle, details only at the rounded ends); button 5 on a square 1024×1024 canvas, about 70% of the width. No text, no icons, no glow. Plain flat pure white background.",
+   "redoPrompt": "Regenerate only image [N] from my previous request with the same requirements and references. Fix: [что не так]. Keep everything else as specified.",
+   "group": "параллельно",
+   "outputs": [
+    "art_in/ui/btn_primary.png",
+    "art_in/ui/btn_primary_pressed.png",
+    "art_in/ui/btn_primary_disabled.png",
+    "art_in/ui/btn_secondary.png",
+    "art_in/ui/btn_round.png",
+    "art_in/ui/tab.png"
+   ],
+   "check": [
+    "нажатая и выключенная — тот же размер и контур",
+    "середина ровная, детали только на концах",
+    "нет текста и значков"
+   ],
+   "note": "",
+   "optional": false
+  },
+  {
+   "id": "U3",
+   "chat": "UI-кит (U1–U4)",
+   "type": "gen",
+   "title": "Слоты и рамки редкости — 6",
+   "refs": [
+    {
+     "path": "art_in/ui/panel_wood.png",
+     "role": "Reference 1 — кит"
+    },
+    {
+     "path": "art_in/ui/btn_primary.png",
+     "role": "Reference 2 — кит"
+    }
+   ],
+   "prompt": "Generate 6 separate images, one frame per image. No collage.\n\nPURPOSE: equipment slots and item frames of the same interface kit. Item art and colours of rarity glow are added by the game; gems are painted in a neutral pale tone so the game can tint them.\n\nREFERENCES: Reference 1 and Reference 2 — the approved kit elements (materials, trim, outline).\n\nFRAMES:\n1) Gear slot socket: a round socket ring of antique gold with small leaves and a wind swirl at the top, a dark recessed empty centre.\n2) Item frame, common: a rounded-square frame of plain warm wood with a thin cream inner line, empty dark centre.\n3) Item frame, rare: the same shape with a silver trim and a small round pale gem at the top centre.\n4) Item frame, legendary: the same shape, ornate antique gold with leaf filigree in the corners and a pale gem at the top centre.\n5) Item frame, Astral (the highest rarity): the same shape in pearl-white and deep night-blue with silver star filigree, small star-shaped gems in the corners, a soft painted iridescent sheen on the pearl parts.\n6) Hero card frame: a tall rounded portrait card frame of dark wood with a gold rim, an empty window for the portrait, and a small plain plate at the bottom for the name.\n\nART STYLE: soft painted, gentle gradients, soft warm-brown outline, soft top-left light. The four item frames form a clear step-by-step ladder of richness.\nTECHNICAL: frames 1–5 on square 1024×1024, the frame about 80% of the canvas, identical outer size for 2–5; frame 6 on 1024×1536, about 80% of the height. Empty centres are flat dark (#3b3428). No text, no icons, no glow. Plain flat pure white background outside the frames.",
+   "redoPrompt": "Regenerate only image [N] from my previous request with the same requirements and references. Fix: [что не так]. Keep everything else as specified.",
+   "group": "параллельно",
+   "outputs": [
+    "art_in/ui/slot_socket.png",
+    "art_in/ui/frame_common.png",
+    "art_in/ui/frame_rare.png",
+    "art_in/ui/frame_legendary.png",
+    "art_in/ui/frame_astral.png",
+    "art_in/ui/frame_herocard.png"
+   ],
+   "check": [
+    "рамки 2–5 одного внешнего размера, лесенка богатства",
+    "центр ровный тёмный #3b3428",
+    "камни бледные (тонирует код)"
+   ],
+   "note": "",
+   "optional": false
+  },
+  {
+   "id": "U4",
+   "chat": "UI-кит (U1–U4)",
+   "type": "gen",
+   "title": "Мелкие значки — 6",
+   "refs": [
+    {
+     "path": "art_in/ui/btn_round.png",
+     "role": "Reference 1 — кит"
+    },
+    {
+     "path": "art_in/ui/frame_legendary.png",
+     "role": "Reference 2 — кит"
+    }
+   ],
+   "prompt": "Generate 6 separate images, one icon per image. No collage.\n\nPURPOSE: small interface symbols (shown at 24–48 px), so each is a single bold, simple shape.\n\nREFERENCES: the approved kit elements — match materials, outline and palette.\n\nICONS: 1) a filled hero star — a rounded five-pointed star in warm gold; 2) an empty hero star — the same star as a dark recessed socket with a thin gold rim; 3) a padlock in antique gold and dark iron; 4) a back arrow pointing left, cream with a dark-brown outline; 5) a close cross, cream with a dark-brown outline; 6) a settings cog with a tiny leaf, antique gold.\n\nART STYLE: soft painted, bold simple shapes, soft warm-brown outline, gentle gradients.\nTECHNICAL: one symbol centred, about 70% of the canvas, square 1024×1024; plain flat pure white background; no text, no frame.",
+   "redoPrompt": "Regenerate only image [N] from my previous request with the same requirements and references. Fix: [что не так]. Keep everything else as specified.",
+   "group": "параллельно",
+   "outputs": [
+    "art_in/ui/ico_star_full.png",
+    "art_in/ui/ico_star_empty.png",
+    "art_in/ui/ico_lock.png",
+    "art_in/ui/ico_back.png",
+    "art_in/ui/ico_close.png",
+    "art_in/ui/ico_settings.png"
+   ],
+   "check": [
+    "одна простая крупная форма, читается в 24 px",
+    "белый фон, без рамки и текста"
+   ],
    "note": "",
    "optional": false
   }

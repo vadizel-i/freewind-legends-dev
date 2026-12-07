@@ -1,6 +1,6 @@
 """Собирает tools/art_runner/steps.json из docs/art_prompts/*.md (текст промптов — только в md, здесь порядок шагов,
 референсы и имена файлов). Запуск из корня проекта: python tools/art_runner/build_steps.py
-Сейчас этап «Лидер и герои» (01, 02 + цепочки 00); следующие разделы добавляются сюда же."""
+Разделы: 01 лидер, 02 герои, 03 M0 Hearthwood, параллельно 07 B0 и 09 U1–U4 (+ цепочки 00); дальше — сюда же."""
 import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 P = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'docs', 'art_prompts')
@@ -12,8 +12,9 @@ def blocks(fn):
     for i, h in enumerate(hs):
         end = hs[i+1].start() if i+1 < len(hs) else len(s)
         body = s[h.end():end]
-        key = h.group(1).split()[0].rstrip('.')
-        out[key] = re.findall(r"```\n(.*?)\n```", body, re.S)
+        words = h.group(1).split()
+        out[words[0].rstrip('.')] = re.findall(r"```\n(.*?)\n```", body, re.S)
+        out.setdefault(' '.join(words[:2]), out[words[0].rstrip('.')])   # «Правка S» / «Правка N» в 07
     return out, s
 
 L, _ = blocks("01_leader.md")
@@ -26,7 +27,7 @@ steps = []
 def add(**k): steps.append(k)
 
 BATCH_HEAD = E["B"][0]
-OPT_NOTE = {"E4": "только если есть длинные волосы, хвост или коса сзади",
+OPT_NOTE = {"E4": "только если есть длинные волосы, хвост или коса сзади", "Q4": "только звери с рёвом или укусом",
             "E8": "только у магов и лидера (открытые ладони)"}
 
 
@@ -39,8 +40,11 @@ def chain(prefix, folder, chat, seq, pose=None, noarms=None, optional=(), suffix
            "E3": ("head", pose, "Голова отдельно"), "E4": ("hair_back", pose, "Волосы сзади"),
            "E5": ("head_blink", head, "Моргание"), "E6": ("head_hurt", head, "Эмоция: боль"),
            "E7": ("head_joy", head, "Эмоция: радость"), "E8": ("open_hands", pose, "Открытые ладони"),
-           "Q1": ("nolegs", pose, "Без ног (четвероногий)"), "Q2": ("tail", pose, "Хвост отдельно")}
-    groups = [[c for c in seq if src[c][1] == base] for base in (pose, f"{folder}/{prefix}_noarms.png", head)]
+           "Q1": ("nolegs", pose, "Без ног (четвероногий)"), "Q2": ("tail", pose, "Хвост отдельно"),
+           "Q3": ("nohead", f"{folder}/{prefix}_nolegs.png", "Тело без головы (четвероногий)"),
+           "Q4": ("head_roar", head, "Пасть открыта (рёв)")}
+    groups = [[c for c in seq if src[c][1] == base]
+              for base in (pose, f"{folder}/{prefix}_noarms.png", f"{folder}/{prefix}_nolegs.png", head)]
     for codes in filter(None, groups):
         base = src[codes[0]][1]
         if len(codes) == 1:
@@ -160,12 +164,92 @@ gen("H5i", C, "Vaelion: корона, меч, плащ", [{"path": f"{F}/vaelion
 gen("H5p", C, "Vaelion: портрет (витрина)", [{"path": f"{F}/vaelion_pose.png", "role": "Reference 1 — Vaelion"},
     {"path": f"{F}/vaelion_crown.png", "role": "Reference 2 — корона"}, {"path": f"{F}/vaelion_sword.png", "role": "Reference 3 — меч"}], "H5p", [f"{F}/vaelion_portrait.png"])
 
+# ---------- 03 Мобы: M0 Hearthwood (эталоны ANCHOR_MOB / BLOB / FLY) ----------
+Mo, motext = blocks("03_mobs_normal.md")
+MF = "art_in/mobs/hearthwood"
+C = "Мобы: Hearthwood (M0)"
+main = Mo["M0"][0]
+m = re.search(r"Запаска для пункта 2 \(кабан на двух ногах\): «(.*?)»", motext, re.S)
+alt = re.sub(r"2\) Boar \(large four-legged enemy, a charging tank\): .*?(?=\n3\) Forest spirit)", m.group(1).replace("\\", "\\\\"), main, flags=re.S)
+assert alt != main
+add(id="M0", chat=C, type="gen", title="Hearthwood: слайм, кабан, дух (тело и крыло)", newChat=True,
+    refs=[A, {"path": "assets/slime.png", "role": "Reference 2 — identity слайма"},
+          {"path": "assets/brute.png", "role": "Reference 3 — identity кабана"},
+          {"path": "assets/spirit.png", "role": "Reference 4 — identity духа"}],
+    prompt=main, altPrompt=alt, redoPrompt=Mo["Перегенерация"][0],
+    outputs=[f"{MF}/slime4.png", f"{MF}/boar4_pose.png", f"{MF}/spirit4_body.png", f"{MF}/spirit4_wing.png"],
+    check=["все смотрят ВЛЕВО, стиль как у лидера, милые и смешные",
+           "кабан: 4 прямые ноги видны, просвет между ногами и под брюхом, копыта на одной линии",
+           "кабан: щетинистые манжеты над копытами прямой полосой, клыки на морде, хвост торчит из-за крупа, пасть закрыта",
+           "дух без крыльев; крыло — одно, корень справа внизу"],
+    note="После утверждения: boar4_pose = ANCHOR_MOB, slime4 = ANCHOR_BLOB, spirit4_body = ANCHOR_FLY для всех остальных "
+         "мобов. Кабан на четырёх ногах — предложение ART_BIBLE §2.4; на двух ногах — кнопка «Запаска», ниже цепочка «двуногий» "
+         "(дубина boar4_club — отдельной картинкой по правилам оружия, промпта пока нет).")
+add(id="slime4.E5", chat=C, type="edit", title="slime4: Моргание по всей картинке (E5)",
+    refs=[{"path": f"{MF}/slime4.png", "role": "Оригинал для правки"}], prompt=E["E5"][0], outputs=[f"{MF}/slime4_blink.png"])
+q0 = len(steps)
+chain("boar4", MF, C, ["Q1", "Q3", "E3", "E5", "Q4"])
+for st in steps[q0:]: st["group"] = "четвероногий"
+before = len(steps)
+chain("boar4", MF, C, ["E1", "E2", "E3", "E5"], suffix="b")
+for st in steps[before:]:
+    st["group"] = "двуногий (запаска)"; st["note"] = "Только если выбрал запаску (кабан на двух ногах)."
+    st["optional"] = True
+add(id="spirit4.E5", chat=C, type="edit", title="spirit4: Моргание по телу (E5)",
+    refs=[{"path": f"{MF}/spirit4_body.png", "role": "Оригинал для правки"}], prompt=E["E5"][0], outputs=[f"{MF}/spirit4_body_blink.png"])
+add(id="M0-check", chat=C, type="note", title="Стоп: цвета и нарезка M0 в Claude Code",
+    note="Мобы Hearthwood готовы. В Claude Code: «Подгони цвета (tools/color_match.py для slime4, boar4, spirit4) и нарежь "
+         "мобов M0 через cut_hero2». Остальные локации (M1–M7) — после утверждения эталонов; фоны B0 и UI U1–U4 ниже можно делать в любой момент.")
+
+# ---------- 07 Фоны: B0 Hearthwood (эталон ANCHOR_BG) — параллельно ----------
+Bg, _ = blocks("07_backgrounds.md")
+BF = "art_in/bg/hearthwood"
+C = "Фоны: Hearthwood (B0)"
+add(id="B0", chat=C, type="gen", title="Hearthwood: 3 мастера фона (шаги 1–3)", newChat=True, group="параллельно",
+    refs=[A, {"path": "assets/bg_forest_1.jpg", "role": "Reference 2 — identity места и раскладка полос"}],
+    prompt=Bg["B0"][0], redoPrompt=Bg["Перегенерация"][0],
+    outputs=[f"{BF}/bg_hearthwood_{i}.png" for i in (1, 2, 3)],
+    check=["тропа на 67–82% высоты, пустая, спокойная в центре", "любая половина ширины выглядит законченной",
+           "края без обрезанных крупных объектов", "верх 12% спокойный (там UI)"],
+    note="Можно делать параллельно с мобами (ART_QUEUE «Параллельно можно»). После утверждения bg_hearthwood_1 = ANCHOR_BG.")
+add(id="B0.S", chat=C, type="edit", title="Hearthwood: небо и даль (правка S, к шагу 1)", group="параллельно",
+    refs=[{"path": f"{BF}/bg_hearthwood_1.png", "role": "Оригинал для правки"}], prompt=Bg["Правка S"][0],
+    outputs=[f"{BF}/bg_hearthwood_sky.png"], check=["небо и даль те же, ниже — спокойная даль без объектов"])
+for i in (1, 2, 3):
+    add(id=f"B0.N{i}", chat=C, type="edit", title=f"Hearthwood: ближний слой шага {i} (правка N)", group="параллельно",
+        refs=[{"path": f"{BF}/bg_hearthwood_{i}.png", "role": "Оригинал для правки"}], prompt=Bg["Правка N"][0],
+        outputs=[f"{BF}/bg_hearthwood_{i}_near.png"],
+        check=["небо и даль — ровный серый #808080 по краям деревьев", "средний план, тропа и передний план не сдвинулись"])
+
+# ---------- 09 UI-кит: U1–U4 (эталон ANCHOR_UI) — параллельно, U1 после B0 ----------
+U, _ = blocks("09_ui_promo.md")
+UF = "art_in/ui"
+C = "UI-кит (U1–U4)"
+URED = U["Перегенерация"][0]
+def ui(id, title, refs, names, check, **k):
+    add(id=id, chat=C, type="gen", title=title, refs=refs, prompt=U[id][0], redoPrompt=URED, group="параллельно",
+        outputs=[f"{UF}/{n}.png" for n in names], check=check, **k)
+ui("U1", "Панели (9-slice) — 6", [A, {"path": f"{BF}/bg_hearthwood_1.png", "role": "Reference 2 — ANCHOR_BG (стиль)"},
+                                  {"path": "docs/gear_after.png", "role": "Reference 3 — нынешний UI (только направление)"}],
+   ["panel_wood", "panel_parchment", "banner_title", "plate_name", "bar_frame", "tooltip"],
+   ["рамка одной толщины со всех сторон, середина ровная (тянется)", "орнамент только в углах/на концах", "нет текста и значков"],
+   newChat=True, note="Нужен ANCHOR_BG (шаг B0). После утверждения panel_wood и btn_primary (U2) = ANCHOR_UI.")
+ui("U2", "Кнопки — 6", [{"path": f"{UF}/panel_wood.png", "role": "Reference 1 — панель кита"}, dict(A, role="Reference 2 — стиль игры")],
+   ["btn_primary", "btn_primary_pressed", "btn_primary_disabled", "btn_secondary", "btn_round", "tab"],
+   ["нажатая и выключенная — тот же размер и контур", "середина ровная, детали только на концах", "нет текста и значков"])
+ui("U3", "Слоты и рамки редкости — 6", [{"path": f"{UF}/panel_wood.png", "role": "Reference 1 — кит"}, {"path": f"{UF}/btn_primary.png", "role": "Reference 2 — кит"}],
+   ["slot_socket", "frame_common", "frame_rare", "frame_legendary", "frame_astral", "frame_herocard"],
+   ["рамки 2–5 одного внешнего размера, лесенка богатства", "центр ровный тёмный #3b3428", "камни бледные (тонирует код)"])
+ui("U4", "Мелкие значки — 6", [{"path": f"{UF}/btn_round.png", "role": "Reference 1 — кит"}, {"path": f"{UF}/frame_legendary.png", "role": "Reference 2 — кит"}],
+   ["ico_star_full", "ico_star_empty", "ico_lock", "ico_back", "ico_close", "ico_settings"],
+   ["одна простая крупная форма, читается в 24 px", "белый фон, без рамки и текста"])
+
 for st in steps:
     st.setdefault("check", []); st.setdefault("note", ""); st.setdefault("optional", False); st.setdefault("outputs", []); st.setdefault("refs", []); st.setdefault("prompt", "")
     if st["type"] == "edit":
         st["check"] = st["check"] or ["наложи на оригинал: неизменное совпадает, размер холста тот же"]
 START = re.findall(r"```\n(.*?)\n```", open(f"{P}/00_chat_start.md", encoding="utf-8").read(), re.S)[0]
-data = {"version": 2, "stage": "Лидер и герои", "chatStart": START, "redoPrompt": REDO, "movedPrompt": MOVED,
+data = {"version": 2, "stage": "Лидер и герои → мобы M0, фоны B0, UI U1–U4", "chatStart": START, "redoPrompt": REDO, "movedPrompt": MOVED,
         "batchHead": BATCH_HEAD, "steps": steps}
 json.dump(data, open(os.path.join(HERE, "steps.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print(len(steps), "steps;", sum(len(s["outputs"]) for s in steps), "outputs")

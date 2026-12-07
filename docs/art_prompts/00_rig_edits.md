@@ -2,7 +2,7 @@
 
 Правила — `ART_BIBLE.md` §2. Правки делаются к **утверждённой** картинке, в том же чате, где персонаж рисовался.
 **Пачками (07.12):** правки от одного оригинала — одним сообщением (шаблон B ниже): от pose — E1, E3, E4, E8
-(Q1, Q2); потом E2 (к noarms) отдельно; потом от head — E5, E6, E7. Это 3 сообщения вместо 7–9. Если ChatGPT
+(Q1, Q2); потом E2 (к noarms) или Q3 (к nolegs) отдельно; потом от head — E5, E6, E7 (Q4). Это 3 сообщения вместо 7–9. Если ChatGPT
 смешал правки или вернул не все картинки — переделать одну («Перегенерация одной картинки») или сделать её
 отдельным сообщением обычным промптом E*. Промпты ниже универсальные: для любого героя, моба или босса.
 Имена: `<имя>_<часть>.png` в папке персонажа (напр. `art_in/heroes/wren_head_blink.png`).
@@ -22,12 +22,12 @@ anything.»).
 | Лидер (Aren, Mira) | как герой, E7 и E8 обязательно | 9 |
 | Моб-гуманоид (боец, маг, тяжёлый) | pose → E1 → E2 → E3 → E5 → E6* | 5–6 |
 | Босс-гуманоид / голем | pose → E1 → E2 → E3 → E4* → E5 → E6 | 6–7 |
-| Четвероногий | pose → Q1 nolegs → E3 head → Q2 tail* → E5 blink | 4–5 |
+| Четвероногий | pose → Q1 nolegs → Q3 nohead (к nolegs) → E3 head → E5 blink → Q4 roar* (к head); Q2 tail* | 5–7 |
 | Летун | body + wing (генерация) → E5 blink по телу | 3 |
 | Капля | body → E5 blink | 2 |
 | Объект (сундук) | closed → O1 lid → O2 base_open | 3 |
 `*` — если есть: длинные волосы/коса (E4), открытые ладони у магов и лидера (E8), рука натяжения у лучника (E9), боль у уникальных мобов (E6),
-хвост у четвероногого (Q2). Если у моба нет шеи (голова слита с телом: гриб, фонарь, капля) — E2 и E3 пропускаем,
+длинный хвост, висящий за телом (Q2; короткий режется из pose), пасть у зверей с рёвом/укусом (Q4). Если у моба нет шеи (голова слита с телом: гриб, фонарь, капля) — E2 и E3 (у четвероногого Q3 и E3) пропускаем,
 моргание E5 делаем по всей pose.
 
 ---
@@ -121,17 +121,35 @@ DO NOT: draw a bow, a string or an arrow; do not move, crop or rescale anything;
 ## Q1. nolegs — четвероногий без ног (к pose)
 ```
 Edit the attached image.
-PRESERVE: the exact same creature — head, body, fur, colours, outline, lighting, tail, position on the canvas, scale and the background.
-CHANGE: remove all four legs completely, from where they join the body (under the shoulder fur and the hip fur) down to the paws. Repaint the chest, belly and the underside of the body that were hidden behind the legs, continuing the existing fur and patterns naturally, with a soft rounded underside.
+PRESERVE: the exact same creature — head, body, fur, colours, outline, lighting, tail, position on the canvas, scale, canvas size and the background.
+CHANGE: remove all four legs completely, from where they join the body (under the shoulder fur and the hip fur) down to the paws. Repaint only the underside of the body that was hidden behind the legs, continuing the existing fur. Keep the underside at the same height where the legs joined the body: the belly must not hang lower or bulge rounder than the original body line.
 DO NOT: move, crop, rescale or recolour anything; do not add new legs, objects, ground, shadows or effects.
 ```
 
-## Q2. tail — хвост отдельно (к pose)
+## Q3. nohead — тело без головы (к nolegs; четвероногий)
+Без неё голова не может кивать и реветь. У моба без шеи (голова слита с телом) Q3 и E3 пропускаем.
+```
+Edit the attached image.
+PRESERVE: the body exactly — fur, the mane or ruff around the neck, anything growing on the back, the tail, colours, outline, lighting, position on the canvas, scale, canvas size and the background.
+CHANGE: remove the head completely — face, ears, muzzle, horns or tusks, anything worn or growing on the head. Where the head joined the body, paint the inside of the neck fur or ruff as a soft, slightly hollow opening, as if the head had been lifted out of it (the head will sit on top of it).
+DO NOT: move, rescale or recolour anything; do not add a neck, objects, shadows or effects.
+```
+
+## Q2. tail — хвост отдельно (к pose; только длинный хвост, висящий за телом)
+Короткий хвост, торчащий из-за крупа, код режет из pose по линии основания — Q2 не нужен.
 ```
 Edit the attached image.
 PRESERVE: the tail exactly — shape, colour, outline, size and position on the canvas.
-CHANGE: keep ONLY the tail as a separate piece and remove everything else. Complete the base of the tail that was hidden by the body as a smooth rounded edge (it will sit under the body). Fill everything else with the plain background colour of the original.
+CHANGE: keep ONLY the tail as a separate piece and remove everything else. Complete the base of the tail that was hidden by the body as a smooth rounded edge (it will sit under the body). The base of the tail continues with the same fur and lighting as the rest of the tail — no outline, rim or dark edge at the base. Fill everything else with the plain background colour of the original.
 DO NOT: move or rescale the tail; no body, no shadow, no effects.
+```
+
+## Q4. roar — пасть открыта (к head; звери с рёвом или укусом, как E6)
+```
+Edit the attached image.
+PRESERVE: the head exactly — ears, fur, eyes, anything on the head — same size and position on the canvas, colours, outline and lighting; the neck stays where it is.
+CHANGE: open the mouth wide in a roar: show the teeth and the tongue, wrinkle the muzzle slightly, eyebrows down. The jaw opens downward only.
+DO NOT: move, rescale or turn the head; no body, no shadow, no effects.
 ```
 
 ## O1. lid — крышка отдельно (к закрытому сундуку/объекту)

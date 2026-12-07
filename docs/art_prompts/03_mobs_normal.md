@@ -32,7 +32,7 @@ REFERENCES:
 
 ASSETS:
 1) Slime (small blob enemy): a glossy teal jelly blob with a curled tip on top, darker teal inside with soft highlights, grumpy-cute eyes, a small pout. One solid piece. Size: about 55% of the canvas height.
-2) Boar (large four-legged enemy, a charging tank): a stocky forest boar standing on all four legs, 3/4 side view facing the viewer's LEFT, warm brown fur, a cream belly, big curved tusks, a mantle of green leaves with two small mushrooms over the shoulders and back, a fluffy fur ruff around the neck, fur tufts over the elbows and knees, a short tail with a leafy tip, a grumpy determined face. Rig-ready standing pose: all four legs straight and clearly separated (far legs partly visible between the near legs), hooves flat on one horizontal line, head level. Size: about 85% of the canvas width.
+2) Boar (large four-legged enemy, a charging tank): a stocky forest boar standing on all four legs, 3/4 side view facing the viewer's LEFT, warm brown fur, a cream belly, big curved tusks growing from the snout (part of the head), a mantle of green leaves with two small mushrooms over the shoulders and back, a fluffy fur ruff around the neck, a straight band of bristly fur cuffs just above each hoof, a short tail with a leafy tip sticking out from behind the rump (not lying on the back), a grumpy determined face with the mouth closed. Rig-ready standing pose: all four legs straight and clearly visible (far legs between the near legs), clear background gaps between the legs and under the belly, hooves flat on one horizontal line, head at the level of the back. Size: about 85% of the canvas width.
 3) Forest spirit body (small floating enemy), WITHOUT wings: a round golden glowing-painted body with soft swirl patterns, a flower-bud cap with a curled stem and leaves on its head, two tiny leaf arms, big dark eyes, a mischievous smile. 3/4 view facing the viewer's LEFT. Size: about 50%.
 4) Forest spirit wing, one wing only: a translucent pale-gold leaf-shaped wing with soft swirl veins. Narrow root at the lower-right, spreading up and to the left. About 70% of the canvas.
 
@@ -41,7 +41,7 @@ ART STYLE: identical to Reference 1 — cozy stylized 2D fantasy, soft painted, 
 TECHNICAL: square canvas 1024×1024 for every image, centred, the bottom of the creature at about 95% of the height (the floating body and the wing centred vertically). Plain flat pure white background. No ground, no cast shadow, no glow halo, no particles, no motion lines, no text, no watermark.
 ```
 Запаска для пункта 2 (кабан на двух ногах): «2) Boar (large heavy enemy): a stocky boar-man standing upright, 3/4 view facing the viewer's LEFT, warm brown fur, tusks, a leafy mantle with two small mushrooms covering both shoulders, a leafy belt-skirt covering the hips, fur tufts over the elbows and knees, a fur ruff around the neck; neutral A-pose: arms straight and slightly away from the body, both hands closed empty fists with NO hole; feet apart on one horizontal line. Size: about 88%.»
-Цепочки: слайм — E5; кабан — Q1 → E3 → Q2 → E5 (запаска — E1 → E2 → E3 → E5); дух — E5 по телу.
+Цепочки: слайм — E5; кабан — Q1 nolegs → Q3 nohead → E3 head → E5 blink → Q4 roar (хвост короткий — Q2 не нужен; запаска — E1 → E2 → E3 → E5); дух — E5 по телу.
 
 ---
 
@@ -278,7 +278,7 @@ ALL: plain flat pure white background. No ground, no sand, no shadow, no glow ha
 ## Цепочка рига (по `00_rig_edits.md`)
 Моб-гуманоид: E1 noarms → E2 torso → E3 head → E5 blink (уникальные мобы и боссы + E6 hurt, длинные волосы/хвосты + E4).
 Без шеи (голова слита с телом) — только E1 и E5 по всей pose. Летун: E5 blink по телу. Капля: E5 blink.
-Четвероногий: Q1 nolegs → E3 head → Q2 tail → E5 blink. Имена: `<моб>_<часть>.png` в папке локации.
+Четвероногий: Q1 nolegs → Q3 nohead (к nolegs) → E3 head → E5 blink → Q4 roar* (к head); Q2 tail — только длинный хвост за телом. Имена: `<моб>_<часть>.png` в папке локации.
 
 ## Перегенерация одной картинки
 ```
