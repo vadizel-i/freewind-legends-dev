@@ -1,11 +1,11 @@
-Freewind Legends — сборка dev, версия 0.1.0+fb4af10, 2026-12-25 18:57 UTC
+Freewind Legends — сборка dev, версия 0.1.0+d2bbb90, 2026-12-25 22:06 UTC
 
 Начальная загрузка (до gameplayStart = код + boot + риги обоих обликов):
-  код           2.03 МБ  (index.html, lib/phaser.e92ddef1.min.js, app.0b4fd0fa.js)
+  код           2.06 МБ  (index.html, lib/phaser.e92ddef1.min.js, app.fdf599ce.js)
   boot          1.78 МБ  (картинки + звуки, больший формат)
   риги лидера   1.15 МБ
-  = до тапа     4.97 МБ  (цель 5 МБ)
-  + музыка boot 1.80 МБ  → 6.77 МБ  (лимиты 20 / 50 МБ)
+  = до тапа     4.99 МБ  (цель 5 МБ)
+  + музыка boot 1.80 МБ  → 6.79 МБ  (лимиты 20 / 50 МБ)
 
 Пакеты (без музыки / музыка):
   leader_aren        0.55 / 0.00 МБ
@@ -20,7 +20,7 @@ Freewind Legends — сборка dev, версия 0.1.0+fb4af10, 2026-12-25 18
   loc_mistfen        0.69 / 1.80 МБ
   loc_saltwind       0.69 / 1.80 МБ
   loc_bloomvale      0.88 / 1.80 МБ
-  loc_frostpine      0.90 / 1.80 МБ
+  loc_frostpine      0.96 / 1.80 МБ
   loc_silverfall     0.96 / 1.80 МБ
   loc_mirage         0.81 / 1.80 МБ
   loc_towerOfWinds   0.61 / 1.77 МБ
@@ -35,7 +35,7 @@ Freewind Legends — сборка dev, версия 0.1.0+fb4af10, 2026-12-25 18
   book_mistfen       0.16 / 0.00 МБ
   book_saltwind      0.25 / 0.00 МБ
   book_bloomvale     0.17 / 0.00 МБ
-  book_frostpine     0.25 / 0.00 МБ
+  book_frostpine     0.31 / 0.00 МБ
   book_silverfall    0.20 / 0.00 МБ
   book_mirage        0.22 / 0.00 МБ
   book_grove         0.26 / 0.00 МБ
@@ -43,6 +43,6 @@ Freewind Legends — сборка dev, версия 0.1.0+fb4af10, 2026-12-25 18
   story_2            0.21 / 0.00 МБ
   story_3            0.24 / 0.00 МБ
 
-Всего: 53.46 МБ (лимит 250), файлов: 1253 (лимит 1500)
+Всего: 53.66 МБ (лимит 250), файлов: 1256 (лимит 1500)
 
 Лимиты CrazyGames: в норме
