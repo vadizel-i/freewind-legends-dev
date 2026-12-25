@@ -1,0 +1,104 @@
+{
+  "frames": {
+    "t_vortex_ring": {
+      "frame": {
+        "x": 4,
+        "y": 4,
+        "w": 448,
+        "h": 448
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 448,
+        "h": 448
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 448,
+        "h": 448
+      }
+    },
+    "t_explosion_bloom": {
+      "frame": {
+        "x": 460,
+        "y": 4,
+        "w": 428,
+        "h": 428
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 428,
+        "h": 428
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 428,
+        "h": 428
+      }
+    },
+    "t_sun_core": {
+      "frame": {
+        "x": 4,
+        "y": 460,
+        "w": 328,
+        "h": 328
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 328,
+        "h": 328
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 328,
+        "h": 328
+      }
+    },
+    "p_crater": {
+      "frame": {
+        "x": 340,
+        "y": 460,
+        "w": 328,
+        "h": 328
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 328,
+        "h": 328
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 328,
+        "h": 328
+      }
+    },
+    "t_light_shard": {
+      "frame": {
+        "x": 678,
+        "y": 460,
+        "w": 176,
+        "h": 176
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 176,
+        "h": 176
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 176
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+Freewind Legends — сборка dev, версия 0.1.0+fcb569f, 2026-12-25 17:57 UTC
+
+Начальная загрузка (до gameplayStart = код + boot + риги обоих обликов):
+  код           2.02 МБ  (index.html, lib/phaser.e92ddef1.min.js, app.ee4ff6ed.js)
+  boot          1.78 МБ  (картинки + звуки, больший формат)
+  риги лидера   1.15 МБ
+  = до тапа     4.96 МБ  (цель 5 МБ)
+  + музыка boot 1.80 МБ  → 6.76 МБ  (лимиты 20 / 50 МБ)
+
+Пакеты (без музыки / музыка):
+  leader_aren        0.55 / 0.00 МБ
+  leader_mira        0.61 / 0.00 МБ
+  boot               1.78 / 1.80 МБ
+  shell              0.47 / 0.00 МБ
+  first_chest        2.26 / 0.00 МБ
+  core              19.81 / 1.80 МБ
+  loc_forest         1.49 / 1.80 МБ
+  loc_forest_rare    1.22 / 1.77 МБ
+  loc_mushroom       0.82 / 1.80 МБ
+  loc_mistfen        0.69 / 1.80 МБ
+  loc_saltwind       0.69 / 1.80 МБ
+  loc_bloomvale      0.88 / 1.80 МБ
+  loc_frostpine      0.90 / 1.80 МБ
+  loc_silverfall     0.96 / 1.80 МБ
+  loc_mirage         0.81 / 1.80 МБ
+  book_hearthwood    1.12 / 0.00 МБ
+  book_mushroom      0.20 / 0.00 МБ
+  book_mistfen       0.16 / 0.00 МБ
+  book_saltwind      0.25 / 0.00 МБ
+  book_bloomvale     0.17 / 0.00 МБ
+  book_frostpine     0.25 / 0.00 МБ
+  book_silverfall    0.20 / 0.00 МБ
+  book_mirage        0.22 / 0.00 МБ
+  book_grove         0.26 / 0.00 МБ
+  story_1            0.57 / 0.00 МБ
+  story_2            0.21 / 0.00 МБ
+  story_3            0.24 / 0.00 МБ
+
+Всего: 49.72 МБ (лимит 250), файлов: 1199 (лимит 1500)
+
+Лимиты CrazyGames: в норме

@@ -1,0 +1,184 @@
+{
+ "frames": {
+  "t_spirit_shield": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 164,
+    "h": 164
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 164,
+    "h": 164
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 164
+   }
+  },
+  "t_water_orb": {
+   "frame": {
+    "x": 170,
+    "y": 2,
+    "w": 168,
+    "h": 168
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 168
+   }
+  },
+  "t_water_puddle": {
+   "frame": {
+    "x": 342,
+    "y": 2,
+    "w": 240,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 240,
+    "h": 240
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 240
+   }
+  },
+  "t_splash_crown": {
+   "frame": {
+    "x": 586,
+    "y": 2,
+    "w": 240,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 240,
+    "h": 240
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 240
+   }
+  },
+  "t_poison_puddle": {
+   "frame": {
+    "x": 830,
+    "y": 2,
+    "w": 184,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 184,
+    "h": 184
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 184
+   }
+  },
+  "t_hex_circle": {
+   "frame": {
+    "x": 2,
+    "y": 246,
+    "w": 320,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 320,
+    "h": 320
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   }
+  },
+  "t_crescent": {
+   "frame": {
+    "x": 326,
+    "y": 246,
+    "w": 168,
+    "h": 168
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 168
+   }
+  },
+  "t_moonbeam": {
+   "frame": {
+    "x": 498,
+    "y": 246,
+    "w": 384,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 384,
+    "h": 384
+   }
+  },
+  "p_grimoire_page": {
+   "frame": {
+    "x": 886,
+    "y": 246,
+    "w": 88,
+    "h": 85
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 88,
+    "h": 85
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 85
+   }
+  }
+ }
+}
