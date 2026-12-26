@@ -1,11 +1,11 @@
-Freewind Legends — сборка dev, версия 0.1.0+358cd2f, 2026-12-26 16:59 UTC
+Freewind Legends — сборка dev, версия 0.1.0+08e09d7, 2026-12-26 20:15 UTC
 
 Начальная загрузка (до gameplayStart = код + boot + риги обоих обликов):
-  код           2.15 МБ  (index.html, lib/phaser.e92ddef1.min.js, app.1301bccf.js)
+  код           2.20 МБ  (index.html, lib/phaser.e92ddef1.min.js, app.a98d53b6.js)
   boot          1.85 МБ  (картинки + звуки, больший формат)
-  риги лидера   1.15 МБ
-  = до тапа     5.15 МБ  (цель 5 МБ)
-  + музыка boot 1.80 МБ  → 6.95 МБ  (лимиты 20 / 50 МБ)
+  риги лидера   1.16 МБ
+  = до тапа     5.21 МБ  (цель 5 МБ)
+  + музыка boot 1.80 МБ  → 7.01 МБ  (лимиты 20 / 50 МБ)
 
 Пакеты (без музыки / музыка):
   leader_aren        0.55 / 0.00 МБ
@@ -13,7 +13,7 @@ Freewind Legends — сборка dev, версия 0.1.0+358cd2f, 2026-12-26 16
   boot               1.85 / 1.80 МБ
   shell              0.47 / 0.00 МБ
   first_chest        2.26 / 0.00 МБ
-  core              18.96 / 1.80 МБ
+  core              18.99 / 1.80 МБ
   camp               0.37 / 0.00 МБ
   loc_forest         1.72 / 1.80 МБ
   loc_forest_rare    1.27 / 1.77 МБ
@@ -24,8 +24,8 @@ Freewind Legends — сборка dev, версия 0.1.0+358cd2f, 2026-12-26 16
   loc_frostpine      0.97 / 1.80 МБ
   loc_silverfall     1.02 / 1.80 МБ
   loc_mirage         0.88 / 1.80 МБ
-  loc_towerOfWinds   0.61 / 1.77 МБ
-  loc_emberpeak      0.41 / 1.77 МБ
+  loc_towerOfWinds   1.00 / 1.77 МБ
+  loc_emberpeak      0.85 / 1.77 МБ
   loc_heaven         0.74 / 1.77 МБ
   loc_crystal        0.45 / 1.77 МБ
   loc_rift           0.69 / 1.77 МБ
@@ -40,11 +40,13 @@ Freewind Legends — сборка dev, версия 0.1.0+358cd2f, 2026-12-26 16
   book_silverfall    0.25 / 0.00 МБ
   book_mirage        0.28 / 0.00 МБ
   book_grove         0.32 / 0.00 МБ
+  book_towerOfWinds   0.27 / 0.00 МБ
+  book_emberpeak     0.30 / 0.00 МБ
   story_1            0.57 / 0.00 МБ
   story_2            0.21 / 0.00 МБ
   story_3            0.24 / 0.00 МБ
 
-Всего: 54.82 МБ (лимит 250), файлов: 1298 (лимит 1500)
+Всего: 56.15 МБ (лимит 250), файлов: 1398 (лимит 1500)
 
 Лимиты CrazyGames: в норме
-Предупреждение: до первого тапа 5.15 МБ > цели 5 МБ
+Предупреждение: до первого тапа 5.21 МБ > цели 5 МБ
