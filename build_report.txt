@@ -1,7 +1,7 @@
-Freewind Legends — сборка dev, версия 0.1.0+042f04a, 2026-12-27 18:57 UTC
+Freewind Legends — сборка dev, версия 0.1.0+b8d1e92, 2026-12-27 19:12 UTC
 
 Начальная загрузка (до gameplayStart = код + boot + риги обоих обликов):
-  код           2.31 МБ  (index.html, lib/phaser.e92ddef1.min.js, app.f49528a6.js)
+  код           2.31 МБ  (index.html, lib/phaser.e92ddef1.min.js, app.dc7cd41f.js)
   boot          1.85 МБ  (картинки + звуки, больший формат)
   риги лидера   1.16 МБ
   = до тапа     5.32 МБ  (цель 5 МБ)
